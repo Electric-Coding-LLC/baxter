@@ -105,7 +105,7 @@ extension BaxterSettingsView {
         } header: {
             Text("Encryption")
         } footer: {
-            Text("Baxter will save it to the configured keychain item, rebuild recovery metadata, then open Restore.")
+            Text("Baxter verifies the passphrase against the backup before saving it in Keychain and opening Restore.")
         }
 
         onboardingStorageSection

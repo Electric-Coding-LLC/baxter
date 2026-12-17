@@ -646,3 +646,20 @@ func TestS3ListKeysTimeout(t *testing.T) {
 }
 
 func strPtr(v string) *string { return &v }
+
+func TestCreateObjectRequiresAbsentDestination(t *testing.T) {
+	uploader := &fakeUploader{}
+	client := &S3Client{bucket: "test", uploader: uploader}
+	if err := client.CreateObject("system/recovery.json", []byte("first")); err != nil {
+		t.Fatal(err)
+	}
+	if match := uploader.lastInput.IfNoneMatch; match == nil || *match != "*" {
+		t.Fatal("missing exclusive write condition")
+	}
+	if err := client.PutObject("system/recovery.json", []byte("update")); err != nil {
+		t.Fatal(err)
+	}
+	if uploader.lastInput.IfNoneMatch != nil {
+		t.Fatal("ordinary updates must still work")
+	}
+}

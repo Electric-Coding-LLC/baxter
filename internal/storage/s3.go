@@ -154,6 +154,14 @@ func NewS3Client(cfg appconfig.S3Config) (*S3Client, error) {
 }
 
 func (c *S3Client) PutObject(key string, data []byte) error {
+	return c.putObject(key, data, nil)
+}
+
+func (c *S3Client) CreateObject(key string, data []byte) error {
+	return c.putObject(key, data, aws.String("*"))
+}
+
+func (c *S3Client) putObject(key string, data []byte, ifNoneMatch *string) error {
 	if c == nil {
 		return errors.New("s3 client is not configured")
 	}
@@ -176,6 +184,7 @@ func (c *S3Client) PutObject(key string, data []byte) error {
 			Key:           &objectKey,
 			Body:          bytes.NewReader(data),
 			ContentLength: &contentLength,
+			IfNoneMatch:   ifNoneMatch,
 		})
 		return err
 	})

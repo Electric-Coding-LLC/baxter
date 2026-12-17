@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
-	"sync/atomic"
 
 	"baxter/internal/crypto"
 	"baxter/internal/storage"
@@ -103,7 +102,9 @@ func uploadChangedEntries(entries []ManifestEntry, opts RunOptions) (uploadOutco
 
 	jobs := make(chan []ManifestEntry)
 	errCh := make(chan error, 1)
-	var progressed atomic.Int32
+	// Deliver progress in order even when workers finish concurrently.
+	var progressMu sync.Mutex
+	progressed := 0
 	var once sync.Once
 	u := &uploader{opts: opts}
 	workerCount := opts.effectiveUploadConcurrency()
@@ -123,11 +124,14 @@ func uploadChangedEntries(entries []ManifestEntry, opts RunOptions) (uploadOutco
 					return
 				}
 				if path != "" && opts.Progress != nil {
+					progressMu.Lock()
+					progressed++
 					opts.Progress(ProgressUpdate{
-						Uploaded: int(progressed.Add(1)),
+						Uploaded: progressed,
 						Total:    total,
 						Path:     path,
 					})
+					progressMu.Unlock()
 				}
 			}
 		}()
@@ -151,8 +155,8 @@ func uploadChangedEntries(entries []ManifestEntry, opts RunOptions) (uploadOutco
 	default:
 	}
 
-	if done := int(progressed.Load()); done != total && opts.Progress != nil {
-		opts.Progress(ProgressUpdate{Uploaded: done, Total: done})
+	if progressed != total && opts.Progress != nil {
+		opts.Progress(ProgressUpdate{Uploaded: progressed, Total: progressed})
 	}
 	return u.outcome, nil
 }

@@ -73,11 +73,16 @@ func (d *Daemon) performBackup(ctx context.Context, cfg *config.Config) error {
 	if err != nil {
 		return err
 	}
-	allowCreateWrappedIfMissing, err := backup.AllowCreateWrappedKeyWithoutMetadata(manifestPath, snapshotDir, saltPath, store)
+	passphrase, err := encryptionPassphrase(cfg)
 	if err != nil {
 		return err
 	}
-	keys, err := backupEncryptionKeys(cfg, store, allowCreateWrappedIfMissing)
+	keys, err := backup.BackupKeys(recovery.ResolveKeySetOptions{
+		Store:               store,
+		BackupSetID:         recovery.BackupSetID(cfg),
+		Passphrase:          passphrase,
+		ReadOrCreateKDFSalt: readOrCreateKDFSalt,
+	}, manifestPath, snapshotDir, saltPath)
 	if err != nil {
 		return err
 	}
@@ -88,9 +93,9 @@ func (d *Daemon) performBackup(ctx context.Context, cfg *config.Config) error {
 		SnapshotDir:        snapshotDir,
 		SnapshotRetention:  cfg.Retention.ManifestSnapshots,
 		SnapshotMaxAgeDays: cfg.Retention.ManifestMaxAgeDays,
-		EncryptionKey:      keys.primary,
-		KDFSalt:            keys.salt,
-		WrappedMasterKey:   keys.wrapped,
+		EncryptionKey:      keys.Primary,
+		KDFSalt:            keys.KDFSalt,
+		WrappedMasterKey:   keys.WrappedMasterKey,
 		BackupSetID:        recovery.BackupSetID(cfg),
 		Store:              store,
 		Progress: func(update backup.ProgressUpdate) {
@@ -167,19 +172,6 @@ func encryptionKeys(cfg *config.Config) (encryptionKeySet, error) {
 	return deriveEncryptionKeys(passphrase)
 }
 
-func backupEncryptionKeys(cfg *config.Config, store storage.ObjectStore, allowCreateWrappedIfMissing bool) (encryptionKeySet, error) {
-	return recoveryAwareEncryptionKeys(cfg, store, recovery.ResolveKeySetOptions{
-		AllowCreateWrappedIfMissing: allowCreateWrappedIfMissing,
-		AdoptWrappedKeyIfMissing:    true,
-	})
-}
-
-func accessEncryptionKeys(cfg *config.Config, store storage.ObjectStore) (encryptionKeySet, error) {
-	return recoveryAwareEncryptionKeys(cfg, store, recovery.ResolveKeySetOptions{
-		AllowLegacyFallback: true,
-	})
-}
-
 func deriveEncryptionKeys(passphrase string) (encryptionKeySet, error) {
 	salt, err := readOrCreateKDFSalt()
 	if err != nil {
@@ -200,19 +192,17 @@ func deriveEncryptionKeys(passphrase string) (encryptionKeySet, error) {
 	}, nil
 }
 
-func recoveryAwareEncryptionKeys(cfg *config.Config, store storage.ObjectStore, opts recovery.ResolveKeySetOptions) (encryptionKeySet, error) {
+func accessEncryptionKeys(cfg *config.Config, store storage.ObjectStore) (encryptionKeySet, error) {
 	passphrase, err := encryptionPassphrase(cfg)
 	if err != nil {
 		return encryptionKeySet{}, err
 	}
 	keySet, err := recovery.ResolveKeySet(recovery.ResolveKeySetOptions{
-		Store:                       store,
-		BackupSetID:                 recovery.BackupSetID(cfg),
-		Passphrase:                  passphrase,
-		ReadOrCreateKDFSalt:         readOrCreateKDFSalt,
-		AllowCreateWrappedIfMissing: opts.AllowCreateWrappedIfMissing,
-		AllowLegacyFallback:         opts.AllowLegacyFallback,
-		AdoptWrappedKeyIfMissing:    opts.AdoptWrappedKeyIfMissing,
+		Store:               store,
+		BackupSetID:         recovery.BackupSetID(cfg),
+		Passphrase:          passphrase,
+		ReadOrCreateKDFSalt: readOrCreateKDFSalt,
+		AllowLegacyFallback: true,
 	})
 	if err != nil {
 		return encryptionKeySet{}, err

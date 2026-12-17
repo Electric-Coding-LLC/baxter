@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -145,7 +144,6 @@ func TestRunReportsProgress(t *testing.T) {
 	}
 	store := storage.NewLocalClient(objectsDir)
 
-	var mu sync.Mutex
 	var updates []ProgressUpdate
 	_, err := Run(cfg, RunOptions{
 		ManifestPath:      manifestPath,
@@ -156,8 +154,6 @@ func TestRunReportsProgress(t *testing.T) {
 		BackupSetID:       "local-test",
 		Store:             store,
 		Progress: func(update ProgressUpdate) {
-			mu.Lock()
-			defer mu.Unlock()
 			updates = append(updates, update)
 		},
 	})
@@ -165,23 +161,16 @@ func TestRunReportsProgress(t *testing.T) {
 		t.Fatalf("run backup: %v", err)
 	}
 
-	mu.Lock()
-	defer mu.Unlock()
 	if len(updates) != 4 {
 		t.Fatalf("unexpected progress update count: got %d want 4", len(updates))
 	}
 	if updates[0].Uploaded != 0 || updates[0].Total != 3 {
 		t.Fatalf("unexpected initial progress update: %+v", updates[0])
 	}
-	foundFinal := false
-	for _, update := range updates {
-		if update.Uploaded == 3 && update.Total == 3 {
-			foundFinal = true
-			break
+	for i, update := range updates {
+		if update.Uploaded != i || update.Total != 3 {
+			t.Fatalf("progress out of order: %+v", updates)
 		}
-	}
-	if !foundFinal {
-		t.Fatalf("missing final progress update: %+v", updates)
 	}
 }
 

@@ -127,6 +127,15 @@ func ReadMetadata(store storage.ObjectStore) (Metadata, error) {
 }
 
 func WriteMetadata(store storage.ObjectStore, metadata Metadata) error {
+	return writeMetadata(store, metadata, false)
+}
+
+// CreateMetadata must never replace a key another writer just published.
+func CreateMetadata(store storage.ObjectStore, metadata Metadata) error {
+	return writeMetadata(store, metadata, true)
+}
+
+func writeMetadata(store storage.ObjectStore, metadata Metadata, create bool) error {
 	if store == nil {
 		return errors.New("object store is required")
 	}
@@ -138,7 +147,16 @@ func WriteMetadata(store storage.ObjectStore, metadata Metadata) error {
 	if err != nil {
 		return fmt.Errorf("marshal recovery metadata: %w", err)
 	}
-	if err := store.PutObject(metadataObjectKey, payload); err != nil {
+	if create {
+		creator, ok := store.(storage.ObjectCreator)
+		if !ok {
+			return errors.New("store cannot initialize recovery metadata safely")
+		}
+		err = creator.CreateObject(metadataObjectKey, payload)
+	} else {
+		err = store.PutObject(metadataObjectKey, payload)
+	}
+	if err != nil {
 		return fmt.Errorf("put recovery metadata: %w", err)
 	}
 	return nil

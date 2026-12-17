@@ -14,6 +14,7 @@ import (
 	"baxter/internal/backup"
 	"baxter/internal/crypto"
 	"baxter/internal/state"
+	"baxter/internal/storage"
 )
 
 const maxJSONRequestBodyBytes = 1 << 20
@@ -228,6 +229,10 @@ func (d *Daemon) handleRestoreRun(w http.ResponseWriter, r *http.Request) {
 	keys, err := accessEncryptionKeys(cfg, store)
 	if err != nil {
 		d.setLastRestoreError(err.Error())
+		if storage.IsTransient(err) {
+			d.writeError(w, http.StatusServiceUnavailable, "restore_storage_transient", err.Error())
+			return
+		}
 		d.writeError(w, http.StatusBadRequest, "restore_key_unavailable", err.Error())
 		return
 	}

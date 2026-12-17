@@ -140,19 +140,6 @@ func encryptionKeys(cfg *config.Config) (encryptionKeySet, error) {
 	return deriveEncryptionKeys(passphrase)
 }
 
-func backupEncryptionKeys(cfg *config.Config, store storage.ObjectStore, allowCreateWrappedIfMissing bool) (encryptionKeySet, error) {
-	return recoveryAwareEncryptionKeys(cfg, store, recovery.ResolveKeySetOptions{
-		AllowCreateWrappedIfMissing: allowCreateWrappedIfMissing,
-		AdoptWrappedKeyIfMissing:    true,
-	})
-}
-
-func accessEncryptionKeys(cfg *config.Config, store storage.ObjectStore) (encryptionKeySet, error) {
-	return recoveryAwareEncryptionKeys(cfg, store, recovery.ResolveKeySetOptions{
-		AllowLegacyFallback: true,
-	})
-}
-
 func encryptionPassphrase(cfg *config.Config) (string, error) {
 	passphrase := os.Getenv(passphraseEnv)
 	if passphrase != "" {
@@ -192,19 +179,17 @@ func deriveEncryptionKeysWithSalt(passphrase string, salt []byte) (encryptionKey
 	}, nil
 }
 
-func recoveryAwareEncryptionKeys(cfg *config.Config, store storage.ObjectStore, opts recovery.ResolveKeySetOptions) (encryptionKeySet, error) {
+func accessEncryptionKeys(cfg *config.Config, store storage.ObjectStore) (encryptionKeySet, error) {
 	passphrase, err := encryptionPassphrase(cfg)
 	if err != nil {
 		return encryptionKeySet{}, err
 	}
 	keySet, err := recovery.ResolveKeySet(recovery.ResolveKeySetOptions{
-		Store:                       store,
-		BackupSetID:                 recovery.BackupSetID(cfg),
-		Passphrase:                  passphrase,
-		ReadOrCreateKDFSalt:         readOrCreateKDFSalt,
-		AllowCreateWrappedIfMissing: opts.AllowCreateWrappedIfMissing,
-		AllowLegacyFallback:         opts.AllowLegacyFallback,
-		AdoptWrappedKeyIfMissing:    opts.AdoptWrappedKeyIfMissing,
+		Store:               store,
+		BackupSetID:         recovery.BackupSetID(cfg),
+		Passphrase:          passphrase,
+		ReadOrCreateKDFSalt: readOrCreateKDFSalt,
+		AllowLegacyFallback: true,
 	})
 	if err != nil {
 		return encryptionKeySet{}, err

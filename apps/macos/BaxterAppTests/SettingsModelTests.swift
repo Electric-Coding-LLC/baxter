@@ -9,6 +9,43 @@ final class SettingsModelTests: XCTestCase {
         super.tearDown()
     }
 
+    func testRecoveryRetryDoesNotRequireEditingStorageSettings() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("config.toml")
+        setenv("BAXTER_CONFIG_PATH", url.path, 1)
+        let model = BaxterSettingsModel()
+        model.s3Bucket = "test-bucket"
+        model.s3Region = "us-west-2"
+        XCTAssertNil(model.prepareRecoveryConfig())
+        XCTAssertTrue(model.configExists)
+        XCTAssertFalse(model.hasUnsavedChanges)
+        XCTAssertNil(model.prepareRecoveryConfig())
+        XCTAssertNil(model.errorMessage)
+    }
+
+    func testSavingSchedulePreservesManualRetentionPolicy() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("config.toml")
+        setenv("BAXTER_CONFIG_PATH", url.path, 1)
+        let policy = """
+        [retention] # Configured outside the app
+        manifest_snapshots = 0
+        manifest_max_age_days = 120 # keep 120 days
+        """
+        try (policy + "\n[verify]\nschedule = \"manual\"\n").write(to: url, atomically: true, encoding: .utf8)
+        let model = BaxterSettingsModel()
+        model.dailyTime = "10:05"
+        model.save()
+        XCTAssertNil(model.errorMessage)
+        let updated = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(updated.contains(policy))
+        XCTAssertEqual(decodeBaxterConfig(from: updated).dailyTime, "10:05")
+        XCTAssertEqual(updated.components(separatedBy: "[verify]").count, 2)
+    }
+
     func testInvalidBackupRootBlocksSave() throws {
         let model = BaxterSettingsModel()
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

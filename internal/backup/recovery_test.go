@@ -164,3 +164,48 @@ func TestRunUpdatesRecoveryMetadataLatestSnapshotID(t *testing.T) {
 		t.Fatalf("expected latest snapshot id to change from %q", firstSnapshotID)
 	}
 }
+
+type interruptedStore struct{ *storage.LocalClient }
+
+func (s interruptedStore) PutObject(key string, data []byte) error {
+	if isBackupDataKey(key) {
+		return os.ErrPermission
+	}
+	return s.LocalClient.PutObject(key, data)
+}
+
+func TestInterruptedFirstBackupKeepsOriginalKey(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "file"), []byte("contents"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{BackupRoots: []string{root}}
+	store := storage.NewLocalClient(t.TempDir())
+	initial, err := recovery.NewWrappedKeySet("test", testKDFSalt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := RunOptions{ManifestPath: filepath.Join(t.TempDir(), "latest.json"), SnapshotDir: t.TempDir(), Store: interruptedStore{store},
+		EncryptionKey: initial.Primary, KDFSalt: testKDFSalt, WrappedMasterKey: initial.WrappedMasterKey, BackupSetID: "local"}
+	if _, err := Run(cfg, opts); err == nil {
+		t.Fatal("expected upload interruption")
+	}
+	metadata, err := recovery.ReadMetadata(store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if metadata.LatestSnapshotID != "" {
+		t.Fatal("failed run marked successful")
+	}
+	if err := recovery.CreateMetadata(store, metadata); err == nil {
+		t.Fatal("second creator overwrote existing metadata")
+	}
+	keys, err := BackupKeys(recovery.ResolveKeySetOptions{Store: store, BackupSetID: "local", Passphrase: "test"}, opts.ManifestPath, opts.SnapshotDir, "")
+	if err != nil || !bytes.Equal(keys.Primary, initial.Primary) {
+		t.Fatalf("did not reuse key: %v", err)
+	}
+	opts.Store = store
+	if _, err := Run(cfg, opts); err != nil {
+		t.Fatal(err)
+	}
+}

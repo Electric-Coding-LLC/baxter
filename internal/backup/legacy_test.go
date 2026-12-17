@@ -8,7 +8,7 @@ import (
 	"baxter/internal/storage"
 )
 
-func TestAllowCreateWrappedKeyWithoutMetadataTreatsSaltOnlyStateAsFresh(t *testing.T) {
+func TestMissingMetadataTreatsSaltOnlyStateAsFresh(t *testing.T) {
 	rootDir := t.TempDir()
 	manifestPath := filepath.Join(rootDir, "manifest.json")
 	snapshotDir := filepath.Join(rootDir, "manifests")
@@ -18,21 +18,18 @@ func TestAllowCreateWrappedKeyWithoutMetadataTreatsSaltOnlyStateAsFresh(t *testi
 		t.Fatalf("write salt: %v", err)
 	}
 
-	allowed, err := AllowCreateWrappedKeyWithoutMetadata(
+	err := validateMissingMetadata(
 		manifestPath,
 		snapshotDir,
 		saltPath,
-		storage.NewLocalClient(filepath.Join(rootDir, "objects")),
+		storage.NewLocalClient(filepath.Join(rootDir, "objects")), "test",
 	)
 	if err != nil {
-		t.Fatalf("AllowCreateWrappedKeyWithoutMetadata() error = %v", err)
-	}
-	if !allowed {
-		t.Fatal("expected salt-only state to allow fresh wrapped key creation")
+		t.Fatalf("expected fresh salt-only state: %v", err)
 	}
 }
 
-func TestAllowCreateWrappedKeyWithoutMetadataRejectsExistingStoreKeysWithoutMetadata(t *testing.T) {
+func TestMissingMetadataRejectsExistingStoreKeysWithoutMetadata(t *testing.T) {
 	rootDir := t.TempDir()
 	manifestPath := filepath.Join(rootDir, "manifest.json")
 	snapshotDir := filepath.Join(rootDir, "manifests")
@@ -46,16 +43,13 @@ func TestAllowCreateWrappedKeyWithoutMetadataRejectsExistingStoreKeysWithoutMeta
 		t.Fatalf("put object: %v", err)
 	}
 
-	allowed, err := AllowCreateWrappedKeyWithoutMetadata(manifestPath, snapshotDir, saltPath, store)
-	if err != nil {
-		t.Fatalf("AllowCreateWrappedKeyWithoutMetadata() error = %v", err)
-	}
-	if allowed {
+	err := validateMissingMetadata(manifestPath, snapshotDir, saltPath, store, "test")
+	if err == nil {
 		t.Fatal("expected existing store keys to require recovery metadata")
 	}
 }
 
-func TestAllowCreateWrappedKeyWithoutMetadataAllowsRepairWhenSaltAndRemoteDataExist(t *testing.T) {
+func TestMissingMetadataRejectsSaltAndRemoteDataAlone(t *testing.T) {
 	rootDir := t.TempDir()
 	manifestPath := filepath.Join(rootDir, "manifest.json")
 	snapshotDir := filepath.Join(rootDir, "manifests")
@@ -69,11 +63,8 @@ func TestAllowCreateWrappedKeyWithoutMetadataAllowsRepairWhenSaltAndRemoteDataEx
 		t.Fatalf("put object: %v", err)
 	}
 
-	allowed, err := AllowCreateWrappedKeyWithoutMetadata(manifestPath, snapshotDir, saltPath, store)
-	if err != nil {
-		t.Fatalf("AllowCreateWrappedKeyWithoutMetadata() error = %v", err)
-	}
-	if !allowed {
-		t.Fatal("expected salt + remote data state to allow repair")
+	err := validateMissingMetadata(manifestPath, snapshotDir, saltPath, store, "test")
+	if err == nil {
+		t.Fatal("salt and remote data cannot prove legacy key ownership")
 	}
 }

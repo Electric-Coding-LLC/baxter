@@ -32,8 +32,17 @@ func decodeBaxterConfig(from text: String) -> BaxterConfig {
             continue
         }
 
-        if trimmed.hasPrefix("[") && trimmed.hasSuffix("]") {
-            section = String(trimmed.dropFirst().dropLast())
+        if trimmed.hasPrefix("["), let end = trimmed.firstIndex(of: "]") {
+            section = trimmed[trimmed.index(after: trimmed.startIndex)..<end]
+                .trimmingCharacters(in: .whitespaces)
+            if section == "retention" {
+                config.retentionLines.append(rawLine)
+            }
+            continue
+        }
+
+        if section == "retention" || (section.isEmpty && isRootRetentionSetting(trimmed)) {
+            config.retentionLines.append(rawLine)
             continue
         }
 
@@ -161,6 +170,10 @@ func encodeBaxterConfig(_ config: BaxterConfig) -> String {
     lines.append("weekly_day = \"\(config.weeklyDay.rawValue)\"")
     lines.append("weekly_time = \"\(escapeTomlString(config.weeklyTime))\"")
     lines.append("")
+    if !config.retentionLines.isEmpty {
+        lines.append(contentsOf: config.retentionLines)
+        lines.append("")
+    }
     lines.append("[s3]")
     lines.append("endpoint = \"\(escapeTomlString(config.s3Endpoint))\"")
     lines.append("region = \"\(escapeTomlString(config.s3Region))\"")
@@ -182,6 +195,12 @@ func encodeBaxterConfig(_ config: BaxterConfig) -> String {
     lines.append("sample = \(max(0, config.verifySample))")
     lines.append("")
     return lines.joined(separator: "\n")
+}
+
+private func isRootRetentionSetting(_ line: String) -> Bool {
+    guard let equals = line.firstIndex(of: "=") else { return false }
+    let key = line[..<equals].split(separator: ".", maxSplits: 1).first
+    return key?.trimmingCharacters(in: .whitespaces) == "retention"
 }
 
 private func parseQuotedArray(from text: String) -> [String] {

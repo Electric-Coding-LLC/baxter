@@ -12,7 +12,7 @@ A simple, secure macOS backup utility with an S3 backend.
 - Service (daemon): schedules backups, scans files, encrypts, compresses, and uploads to S3.
 - Menu bar app: shows status, last backup, errors, and lets you trigger/configure backups.
 - Storage: S3-compatible backend (AWS S3 or compatible providers).
-- Security (current): passphrase-derived key via Argon2id (`BAXTER_PASSPHRASE` or Keychain passphrase) with a per-install persisted KDF salt.
+- New backups use a random master key. Baxter wraps it with an Argon2id key derived from the passphrase and stores the wrapped key and salt in `system/recovery.json`.
 - IPC: local HTTP daemon API at `127.0.0.1:41820` for UI status and run triggers.
 
 ## Initial Scope (MVP)
@@ -58,10 +58,18 @@ A simple, secure macOS backup utility with an S3 backend.
 - Storage backend selection:
 - `s3.bucket` empty -> local object storage at `~/Library/Application Support/baxter/objects`
 - `s3.bucket` set -> S3 object storage (requires `s3.region`)
-- Snapshot retention:
-- `retention.manifest_snapshots` controls how many manifest snapshots are kept
-- `retention.manifest_max_age_days` prunes snapshots older than N days
-- `0` disables pruning and keeps all snapshots
+- Local snapshot retention
+  - `retention.manifest_snapshots` limits the number of cached snapshots.
+  - `retention.manifest_max_age_days` removes cached snapshots older than the configured age.
+  - Set either value to `0` to disable that limit. Saving settings in the app preserves the retention policy.
+
+## Recovery and cleanup
+
+Use a separate S3 prefix for each Mac. Machines sharing a prefix share a single latest snapshot. Keep a separate copy of `system/recovery.json` for each backup set. If that file disappears, recover the original from a saved copy or an earlier object version. The local salt and passphrase alone cannot reconstruct the random master key.
+
+On a new Mac, configure the original storage location and passphrase, then run `baxter recovery bootstrap` or use **Connect Existing Backup**. Baxter rebuilds the local cache from encrypted snapshots. The app checks the passphrase before saving it in Keychain. Use a separate state directory (`BAXTER_APP_SUPPORT_DIR`) for a different backup set.
+
+Run `baxter gc --dry-run` while backups are idle. Cleanup reads every stored snapshot and needs the passphrase for encrypted history. It stops if a snapshot cannot be read. A snapshot that expires locally still protects its files while its encrypted manifest exists in storage. Remote history can therefore grow beyond the local retention limits.
 
 ## CLI (current)
 - `baxter backup run`: scan configured roots, skip configured excludes, encrypt changed files, and store objects.
@@ -69,7 +77,7 @@ A simple, secure macOS backup utility with an S3 backend.
 - Backups scan live files: files deleted during scanning or before upload are omitted from the new snapshot; older snapshots retain their stored versions. Missing backup roots, unreadable files, and content changes between scan and upload still fail the run.
 - `baxter backup status`: show manifest/object counts.
 - `baxter snapshot list [--limit n]`: list available manifest snapshots (newest first).
-- `baxter gc [--dry-run]`: apply snapshot retention policy, then delete objects not referenced by latest/retained manifest sources.
+- `baxter gc [--dry-run]` plans local snapshot pruning and removes orphaned Baxter data objects. Preview and execution use the same retention calculation.
 - `baxter verify [--snapshot latest|<id>|<RFC3339>] [--prefix path] [--limit n] [--sample n]`: verify object presence, decryption, and checksum integrity.
 - `baxter restore-drill [--snapshot latest|<id>|<RFC3339>] [--prefix path] [--sample n] [--limit n]`: restore a sampled set of files into a temporary directory, verify checksums, and print a JSON summary.
 - `baxter restore list [--snapshot latest|<id>|<RFC3339>] [--prefix path] [--contains text]`: browse/search restoreable paths from the selected restore point.

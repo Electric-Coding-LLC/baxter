@@ -51,6 +51,10 @@ struct BaxterConfig: Equatable {
     var verifyLimit: Int
     var verifySample: Int
 
+    // The CLI owns retention. Preserve its TOML, including explicit zeros
+    // and policy fields the settings UI doesn't edit.
+    var retentionLines: [String] = []
+
     static let `default` = BaxterConfig(
         backupRoots: [],
         excludePaths: [],
