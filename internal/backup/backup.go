@@ -26,8 +26,9 @@ type ManifestEntry struct {
 }
 
 type Manifest struct {
-	CreatedAt time.Time       `json:"created_at"`
-	Entries   []ManifestEntry `json:"entries"`
+	ApplicationID string          `json:"application_id,omitempty"`
+	CreatedAt     time.Time       `json:"created_at"`
+	Entries       []ManifestEntry `json:"entries"`
 }
 
 type Plan struct {
@@ -130,7 +131,7 @@ func ScanManifest(roots []string, opts BuildOptions) (*Manifest, []SkippedFile, 
 			if d.IsDir() {
 				return nil
 			}
-			if shouldSkipManifestPath(cleanPath) {
+			if !opts.IncludeAll && shouldSkipManifestPath(cleanPath) {
 				return nil
 			}
 
