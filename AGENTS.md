@@ -4,12 +4,12 @@ Baxter is a Go CLI for encrypted application recovery on macOS. A per-user launc
 
 ## Checks
 
-Run `go test ./...`, `go test -race ./...`, `go vet ./...` and `govulncheck ./...`. Install the SQLite CLI for the application tests. On macOS run `./scripts/smoke-launchd.sh` using only its isolated job.
+Run `go test ./...`, `go test -race ./...`, `go vet ./...` and `govulncheck ./...`. On macOS run `./scripts/smoke-launchd.sh` using only its isolated job.
 
 ## Architecture
 
 - `cmd/baxter` calls `internal/cli` for application jobs, status and legacy commands.
-- `internal/application` stages a stable source, runs a native exporter against that copy, verifies its inventory and SQLite identity, and manages application repositories.
+- `internal/application` runs the trusted snapshot command, verifies the complete file inventory and manages application repositories. Keep application formats, consistency and workspace preparation in the exporter.
 - `internal/backup` scans files, deduplicates content and publishes encrypted manifests. Application exports require all entries.
 - `internal/crypto`, `internal/recovery`, `internal/recoverycache` and `internal/storage` handle encryption, metadata, legacy cache hydration and local/S3 objects.
 - `internal/config` and `internal/state` resolve TOML settings and private job state.

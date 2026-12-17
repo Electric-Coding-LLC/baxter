@@ -1,7 +1,7 @@
-# Set absolute paths. For recovery on a clean machine both paths may be omitted.
+# Set absolute paths. For archive-only recovery both settings may be omitted.
 [application]
 source = "/absolute/path/to/workspace"
-exporter = "/absolute/path/to/Application.app/Contents/MacOS/Application"
+snapshot_command = ["/absolute/path/to/exporter", "maintenance"]
 # Zero disables deletion. A positive limit is applied after scheduled verification.
 remote_snapshots = 0
 # Optional HTTPS check-in URL in Keychain, service baxter-heartbeat.

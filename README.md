@@ -2,11 +2,11 @@
 
 Baxter protects local application data with encrypted, incremental backups to S3. A Go CLI runs once and exits. A macOS LaunchAgent starts it at login and hourly while the user is logged in.
 
-The first supported application exposes a workspace database, an authority record and a native maintenance exporter. The [recovery guide](docs/application-recovery.md) describes the format, unattended access, monitoring and replacement-host recovery. Use [application.example.toml](application.example.toml) as a starting point.
+Each application creates and validates its own snapshots. Baxter checks the complete file inventory, encrypts the files and manages retention and recovery. The [recovery guide](docs/application-recovery.md) describes the format, unattended access, monitoring and replacement-host recovery. Use [application.example.toml](application.example.toml) as a starting point.
 
 ## Before enabling a schedule
 
-1. Build with `go build -o ./baxter ./cmd/baxter` or verify the CLI from a release. The application workflow uses `/usr/bin/sqlite3` and the compatible application's executable.
+1. Build with `go build -o ./baxter ./cmd/baxter` or verify the CLI from a release. Set `application.snapshot_command` to a compatible exporter. Migrate the old `exporter` setting before upgrading a scheduled job.
 2. Choose a dedicated S3 prefix with one writer. Configure the AWS profile and Keychain item. Keep the private config outside the repository.
 3. Run the commands below with a disposable workspace first. Keep the recovery file, passphrase and independent access to the bucket available after the loss of the host.
 4. After a successful restore drill, install the agent using a stable absolute binary path. Review the deletion policy separately. The example disables deletion.
