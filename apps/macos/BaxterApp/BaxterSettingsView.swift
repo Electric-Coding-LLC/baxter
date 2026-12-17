@@ -243,8 +243,7 @@ struct BaxterSettingsView: View {
             return
         }
 
-        model.save()
-        if let error = model.errorMessage {
+        if let error = model.prepareRecoveryConfig() {
             onboardingMessage = error
             return
         }

@@ -45,6 +45,7 @@ final class RecoveryOnboardingTests: XCTestCase {
             },
             stopLaunchd: { "Daemon stopped." },
             storePassphraseInKeychain: { passphrase, service, account in
+                XCTAssertEqual(bootstrapPassphrase, passphrase)
                 storedPassphrase = passphrase
                 storedService = service
                 storedAccount = account
@@ -87,7 +88,9 @@ final class RecoveryOnboardingTests: XCTestCase {
                 return "Daemon started."
             },
             stopLaunchd: { "Daemon stopped." },
-            storePassphraseInKeychain: { _, _, _ in },
+            storePassphraseInKeychain: { _, _, _ in
+                XCTFail("A rejected passphrase must leave the existing Keychain item untouched")
+            },
             runRecoveryBootstrap: { _ in
                 throw NSError(
                     domain: "RecoveryOnboardingTests",

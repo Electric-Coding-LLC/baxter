@@ -20,8 +20,8 @@ extension BackupStatusModel {
         defer { isRecoveryBusy = false }
 
         do {
-            try await storePassphraseInKeychain(trimmedPassphrase, trimmedService, trimmedAccount)
             let bootstrapOutput = try await runRecoveryBootstrap(trimmedPassphrase)
+            try await storePassphraseInKeychain(trimmedPassphrase, trimmedService, trimmedAccount)
             lifecycleMessage = try await startLaunchd()
             suppressAutoRecoveryUntilManualStart = false
             connectionState = .connecting

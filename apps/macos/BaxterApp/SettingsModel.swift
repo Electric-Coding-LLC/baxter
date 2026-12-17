@@ -90,6 +90,7 @@ final class BaxterSettingsModel: ObservableObject {
                 config = .default
                 statusMessage = "Config not found. Showing defaults."
             }
+            persistedConfig.retentionLines = config.retentionLines
             apply(config)
             persistedConfig = draftConfig()
             validateDraft()
@@ -115,7 +116,11 @@ final class BaxterSettingsModel: ObservableObject {
                 return
             }
 
-            let config = try buildConfigForSave()
+            var config = try buildConfigForSave()
+            if configExists {
+                let current = try String(contentsOf: configURL, encoding: .utf8)
+                config.retentionLines = decodeBaxterConfig(from: current).retentionLines
+            }
             let text = encodeBaxterConfig(config)
 
             let directory = configURL.deletingLastPathComponent()
@@ -305,6 +310,7 @@ final class BaxterSettingsModel: ObservableObject {
             verifySample: nonNegativeInt(from: verifySample.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
         )
 
+        config.retentionLines = persistedConfig.retentionLines
         if config.s3Prefix.isEmpty {
             config.s3Prefix = "baxter/"
         }
