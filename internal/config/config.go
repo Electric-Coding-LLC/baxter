@@ -10,18 +10,27 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
+type ApplicationConfig struct {
+	Source           string `toml:"source"`
+	Exporter         string `toml:"exporter"`
+	LocalRepository  string `toml:"local_repository"`
+	RemoteSnapshots  int    `toml:"remote_snapshots"`
+	HeartbeatAccount string `toml:"heartbeat_account"`
+}
+
 type Config struct {
-	BackupRoots  []string         `toml:"backup_roots"`
-	ExcludePaths []string         `toml:"exclude_paths"`
-	ExcludeGlobs []string         `toml:"exclude_globs"`
-	Schedule     string           `toml:"schedule"`
-	DailyTime    string           `toml:"daily_time"`
-	WeeklyDay    string           `toml:"weekly_day"`
-	WeeklyTime   string           `toml:"weekly_time"`
-	S3           S3Config         `toml:"s3"`
-	Encryption   EncryptionConfig `toml:"encryption"`
-	Retention    RetentionConfig  `toml:"retention"`
-	Verify       VerifyConfig     `toml:"verify"`
+	Application  *ApplicationConfig `toml:"application"`
+	BackupRoots  []string           `toml:"backup_roots"`
+	ExcludePaths []string           `toml:"exclude_paths"`
+	ExcludeGlobs []string           `toml:"exclude_globs"`
+	Schedule     string             `toml:"schedule"`
+	DailyTime    string             `toml:"daily_time"`
+	WeeklyDay    string             `toml:"weekly_day"`
+	WeeklyTime   string             `toml:"weekly_time"`
+	S3           S3Config           `toml:"s3"`
+	Encryption   EncryptionConfig   `toml:"encryption"`
+	Retention    RetentionConfig    `toml:"retention"`
+	Verify       VerifyConfig       `toml:"verify"`
 }
 
 type S3Config struct {
@@ -97,10 +106,14 @@ func Load(path string) (*Config, error) {
 		return nil, err
 	}
 
-	if _, err := toml.DecodeFile(path, cfg); err != nil {
+	meta, err := toml.DecodeFile(path, cfg)
+	if err != nil {
 		return nil, err
 	}
 
+	if cfg.Application != nil && len(meta.Undecoded()) != 0 {
+		return nil, errors.New("unknown application configuration field")
+	}
 	cfg.ApplyDefaults()
 	cfg.Normalize()
 	if err := cfg.Validate(); err != nil {
@@ -196,6 +209,29 @@ func (c *Config) Normalize() {
 }
 
 func (c *Config) Validate() error {
+	if a := c.Application; a != nil {
+		if len(c.BackupRoots)+len(c.ExcludePaths)+len(c.ExcludeGlobs) != 0 {
+			return errors.New("application recovery cannot include file roots or exclusions")
+		}
+		if (a.LocalRepository == "") == (c.S3.Bucket == "") {
+			return errors.New("choose exactly one application repository: explicit local_repository or s3.bucket")
+		}
+		if a.LocalRepository != "" && !filepath.IsAbs(a.LocalRepository) {
+			return errors.New("local_repository must be absolute")
+		}
+		if a.LocalRepository != "" && a.Source != "" {
+			rel, err := filepath.Rel(a.Source, a.LocalRepository)
+			if err != nil || filepath.IsLocal(rel) {
+				return errors.New("repository must be outside the source")
+			}
+		}
+		if a.RemoteSnapshots < 0 || a.RemoteSnapshots == 1 {
+			return errors.New("remote_snapshots must be zero (disabled) or at least two")
+		}
+		if c.S3.Bucket != "" && (strings.Trim(c.S3.Prefix, "/") == "" || strings.Trim(c.S3.Prefix, "/") == "baxter") {
+			return errors.New("use a dedicated s3.prefix for application recovery")
+		}
+	}
 	switch c.Schedule {
 	case "", "daily", "weekly", "manual":
 		// valid

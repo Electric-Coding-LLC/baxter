@@ -1,0 +1,20 @@
+# Set absolute paths. For recovery on a clean machine both paths may be omitted.
+[application]
+source = "/absolute/path/to/workspace"
+exporter = "/absolute/path/to/Application.app/Contents/MacOS/Application"
+# Zero disables deletion. A positive limit is applied after scheduled verification.
+remote_snapshots = 0
+# Optional HTTPS check-in URL in Keychain, service baxter-heartbeat.
+heartbeat_account = ""
+# For local rehearsals only, remove [s3] and set local_repository here.
+# local_repository = "/absolute/path/to/disposable-repository"
+
+[s3]
+bucket = "replace-with-your-private-bucket"
+region = "us-east-1"
+prefix = "baxter/host/application/"
+aws_profile = "baxter-backup"
+
+[encryption]
+keychain_service = "baxter"
+keychain_account = "application"

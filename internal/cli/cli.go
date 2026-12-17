@@ -33,6 +33,12 @@ func Run(args []string) error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
+	if rest[0] == "app" {
+		return runApplication(cfg, rest[1:])
+	}
+	if cfg.Application != nil {
+		return errors.New(appUsage)
+	}
 	switch rest[0] {
 	case "backup":
 		if len(rest) < 2 {
@@ -103,5 +109,5 @@ func Run(args []string) error {
 }
 
 func usageError() error {
-	return errors.New("usage: baxter [-config path] backup run|status | snapshot list [--limit n] | recovery bootstrap | gc [--dry-run] | verify [--snapshot latest|id|RFC3339] [--prefix path] [--limit n] [--sample n] | restore-drill [--snapshot latest|id|RFC3339] [--prefix path] [--sample n] [--limit n] | restore list [--snapshot latest|id|RFC3339] [--prefix path] [--contains text] | restore [--dry-run] [--verify-only] [--to dir] [--overwrite] [--snapshot latest|id|RFC3339] <path>")
+	return errors.New(appUsage + "\nlegacy: baxter [-config path] backup run|status | snapshot list [--limit n] | recovery bootstrap | gc [--dry-run] | verify [--snapshot latest|id|RFC3339] [--prefix path] [--limit n] [--sample n] | restore-drill [--snapshot latest|id|RFC3339] [--prefix path] [--sample n] [--limit n] | restore list [--snapshot latest|id|RFC3339] [--prefix path] [--contains text] | restore [--dry-run] [--verify-only] [--to dir] [--overwrite] [--snapshot latest|id|RFC3339] <path>")
 }

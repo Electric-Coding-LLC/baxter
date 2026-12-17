@@ -6,6 +6,7 @@ import (
 )
 
 type BuildOptions struct {
+	IncludeAll   bool
 	ExcludePaths []string
 	ExcludeGlobs []string
 }

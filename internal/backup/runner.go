@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -23,6 +24,9 @@ type ProgressUpdate struct {
 }
 
 type RunOptions struct {
+	// A sealed export must survive the scan and upload without omissions.
+	ApplicationID      string
+	ApplicationFiles   map[string]string
 	ManifestPath       string
 	SnapshotDir        string
 	SnapshotRetention  int
@@ -77,12 +81,25 @@ func Run(cfg *config.Config, opts RunOptions) (RunResult, error) {
 	}
 
 	buildOpts := BuildOptions{
+		IncludeAll:   opts.ApplicationID != "",
 		ExcludePaths: cfg.ExcludePaths,
 		ExcludeGlobs: cfg.ExcludeGlobs,
 	}
 	current, skipped, err := ScanManifest(cfg.BackupRoots, buildOpts)
 	if err != nil {
 		return RunResult{}, fmt.Errorf("build manifest: %w", err)
+	}
+	if opts.ApplicationID != "" {
+		if len(skipped) != 0 || len(current.Entries) == 0 || len(current.Entries) != len(opts.ApplicationFiles) || len(cfg.BackupRoots) != 1 {
+			return RunResult{}, fmt.Errorf("incomplete application scan")
+		}
+		for _, entry := range current.Entries {
+			rel, err := filepath.Rel(cfg.BackupRoots[0], entry.Path)
+			if err != nil || !entry.HasStoredContent() || opts.ApplicationFiles[rel] != entry.SHA256 {
+				return RunResult{}, fmt.Errorf("unsealed file in application export")
+			}
+		}
+		current.ApplicationID = opts.ApplicationID
 	}
 	carryForwardSkipped(previous, current, skipped, buildOpts)
 	AssignObjectKeys(previous, current)
@@ -95,12 +112,16 @@ func Run(cfg *config.Config, opts RunOptions) (RunResult, error) {
 		}
 	}
 	plan := PlanChanges(previous, current)
-	outcome, err := uploadChangedEntries(entriesMissingStoredContent(previous, plan.NewOrChanged), opts)
+	pending := entriesMissingStoredContent(previous, plan.NewOrChanged)
+	outcome, err := uploadChangedEntries(pending, opts)
 	if err != nil {
 		return RunResult{}, err
 	}
 	if err := validateManifestRoots(cfg.BackupRoots, buildOpts); err != nil {
 		return RunResult{}, err
+	}
+	if opts.ApplicationID != "" && outcome.changesManifest() {
+		return RunResult{}, fmt.Errorf("application export changed during upload")
 	}
 	if outcome.changesManifest() {
 		outcome.applyTo(previous, current)
@@ -108,12 +129,31 @@ func Run(cfg *config.Config, opts RunOptions) (RunResult, error) {
 	}
 	skipped = sortedSkippedFiles(append(skipped, outcome.skipped...))
 
+	if opts.ApplicationID != "" {
+		checked, err := VerifyManifestEntries(pending, opts.EncryptionKey, opts.Store)
+		if err != nil || checked.OK != len(pending) {
+			return RunResult{}, fmt.Errorf("uploaded content failed read-back verification")
+		}
+		for i, entry := range current.Entries {
+			rel, err := filepath.Rel(cfg.BackupRoots[0], entry.Path)
+			if err != nil || !filepath.IsLocal(rel) || rel == "." {
+				return RunResult{}, fmt.Errorf("invalid export path")
+			}
+			current.Entries[i].Path = rel
+		}
+	}
 	snapshot, err := ReserveSnapshotManifest(opts.SnapshotDir, current)
 	if err != nil {
 		return RunResult{}, fmt.Errorf("reserve snapshot manifest: %w", err)
 	}
 	if err := WriteEncryptedSnapshotManifest(opts.Store, snapshot.ID, current, opts.EncryptionKey); err != nil {
 		return RunResult{}, err
+	}
+	if opts.ApplicationID != "" {
+		stored, err := ReadEncryptedSnapshotManifest(opts.Store, snapshot.ID, [][]byte{opts.EncryptionKey})
+		if err != nil || stored.ApplicationID != current.ApplicationID || !stored.CreatedAt.Equal(current.CreatedAt) || len(stored.Entries) != len(current.Entries) {
+			return RunResult{}, fmt.Errorf("application manifest failed read-back verification")
+		}
 	}
 	if err := writeRecoveryMetadata(opts, snapshot.ID, current.CreatedAt); err != nil {
 		return RunResult{}, err
