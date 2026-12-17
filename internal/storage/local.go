@@ -17,6 +17,14 @@ func NewLocalClient(rootDir string) *LocalClient {
 }
 
 func (c *LocalClient) PutObject(key string, data []byte) error {
+	return c.putObject(key, data, false)
+}
+
+func (c *LocalClient) CreateObject(key string, data []byte) error {
+	return c.putObject(key, data, true)
+}
+
+func (c *LocalClient) putObject(key string, data []byte, create bool) error {
 	fullPath, err := c.objectPath(key)
 	if err != nil {
 		return err
@@ -24,7 +32,23 @@ func (c *LocalClient) PutObject(key string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(fullPath), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(fullPath, data, 0o600)
+	// Publish only complete files, particularly when replacing recovery.json.
+	file, err := os.CreateTemp(filepath.Dir(fullPath), ".baxter-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	if _, err := file.Write(data); err != nil {
+		file.Close()
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return err
+	}
+	if create {
+		return os.Link(file.Name(), fullPath)
+	}
+	return os.Rename(file.Name(), fullPath)
 }
 
 func (c *LocalClient) GetObject(key string) ([]byte, error) {

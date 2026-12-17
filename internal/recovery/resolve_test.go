@@ -26,10 +26,15 @@ func TestResolveKeySetAdoptsWrappedKeyForLegacyMetadata(t *testing.T) {
 	}
 
 	keySet, err := ResolveKeySet(ResolveKeySetOptions{
-		Store:                    store,
-		BackupSetID:              "primary",
-		Passphrase:               "legacy-passphrase",
-		AdoptWrappedKeyIfMissing: true,
+		Store:       store,
+		BackupSetID: "primary",
+		Passphrase:  "legacy-passphrase",
+		ValidateKeyCreation: func(existing *Metadata) error {
+			if existing == nil || existing.LatestSnapshotID != metadata.LatestSnapshotID {
+				t.Fatal("expected validation of existing legacy metadata")
+			}
+			return nil
+		},
 	})
 	if err != nil {
 		t.Fatalf("resolve key set: %v", err)

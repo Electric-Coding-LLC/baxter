@@ -28,11 +28,16 @@ func runBackup(cfg *config.Config) error {
 	if err != nil {
 		return err
 	}
-	allowCreateWrappedIfMissing, err := backup.AllowCreateWrappedKeyWithoutMetadata(manifestPath, snapshotDir, saltPath, store)
+	passphrase, err := encryptionPassphrase(cfg)
 	if err != nil {
 		return err
 	}
-	keys, err := backupEncryptionKeys(cfg, store, allowCreateWrappedIfMissing)
+	keys, err := backup.BackupKeys(recovery.ResolveKeySetOptions{
+		Store:               store,
+		BackupSetID:         recovery.BackupSetID(cfg),
+		Passphrase:          passphrase,
+		ReadOrCreateKDFSalt: readOrCreateKDFSalt,
+	}, manifestPath, snapshotDir, saltPath)
 	if err != nil {
 		return err
 	}
@@ -42,9 +47,9 @@ func runBackup(cfg *config.Config) error {
 		SnapshotDir:        snapshotDir,
 		SnapshotRetention:  cfg.Retention.ManifestSnapshots,
 		SnapshotMaxAgeDays: cfg.Retention.ManifestMaxAgeDays,
-		EncryptionKey:      keys.primary,
-		KDFSalt:            keys.salt,
-		WrappedMasterKey:   keys.wrapped,
+		EncryptionKey:      keys.Primary,
+		KDFSalt:            keys.KDFSalt,
+		WrappedMasterKey:   keys.WrappedMasterKey,
 		BackupSetID:        recovery.BackupSetID(cfg),
 		Store:              store,
 	})

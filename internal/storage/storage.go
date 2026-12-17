@@ -10,3 +10,8 @@ type ObjectStore interface {
 type PrefixKeyLister interface {
 	ListKeysWithPrefix(prefix string) ([]string, error)
 }
+
+// ObjectCreator publishes an object only if the destination does not exist.
+type ObjectCreator interface {
+	CreateObject(key string, data []byte) error
+}

@@ -87,6 +87,13 @@ func Run(cfg *config.Config, opts RunOptions) (RunResult, error) {
 	carryForwardSkipped(previous, current, skipped, buildOpts)
 	AssignObjectKeys(previous, current)
 
+	// Persist a new wrapped key before the first data upload. A retry after
+	// an interrupted first run must be able to reuse that exact key.
+	if len(opts.WrappedMasterKey) > 0 {
+		if err := writeRecoveryMetadata(opts, "", current.CreatedAt); err != nil {
+			return RunResult{}, err
+		}
+	}
 	plan := PlanChanges(previous, current)
 	outcome, err := uploadChangedEntries(entriesMissingStoredContent(previous, plan.NewOrChanged), opts)
 	if err != nil {
@@ -189,14 +196,25 @@ func writeRecoveryMetadata(opts RunOptions, latestSnapshotID string, now time.Ti
 			} else if len(existing) > 0 && !bytes.Equal(existing, opts.WrappedMasterKey) {
 				return fmt.Errorf("recovery metadata wrapped master key mismatch")
 			}
+			if latestSnapshotID == "" && metadata.HasWrappedMasterKey() {
+				return nil
+			}
 			metadata.WrappedMasterKey = hex.EncodeToString(opts.WrappedMasterKey)
 		}
-		metadata.LatestSnapshotID = latestSnapshotID
+		if latestSnapshotID != "" {
+			metadata.LatestSnapshotID = latestSnapshotID
+		}
 		metadata.UpdatedAt = now.UTC()
 	case errors.Is(err, recovery.ErrMetadataNotFound):
+		if latestSnapshotID != "" && len(opts.WrappedMasterKey) > 0 {
+			return fmt.Errorf("recovery metadata disappeared during backup: %w", err)
+		}
 		metadata, err = recovery.NewMetadata(opts.BackupSetID, opts.KDFSalt, latestSnapshotID, opts.WrappedMasterKey, now)
 		if err != nil {
 			return fmt.Errorf("build recovery metadata: %w", err)
+		}
+		if latestSnapshotID == "" {
+			return recovery.CreateMetadata(opts.Store, metadata)
 		}
 	default:
 		return fmt.Errorf("read recovery metadata: %w", err)
