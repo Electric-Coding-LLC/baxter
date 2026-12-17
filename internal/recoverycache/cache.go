@@ -1,6 +1,7 @@
 package recoverycache
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -359,76 +360,74 @@ func listStoreKeysWithPrefix(store storage.ObjectStore, prefix string) ([]string
 }
 
 func writeRecoveryCache(manifests map[string]*backup.Manifest, latestSnapshotID string, salt []byte) error {
-	if len(manifests) == 0 {
-		return fmt.Errorf("snapshot manifests are required")
+	latestSnapshotID = strings.TrimSpace(latestSnapshotID)
+	latest := manifests[latestSnapshotID]
+	if latest == nil {
+		return fmt.Errorf("latest snapshot manifest %q is required", latestSnapshotID)
 	}
-	if err := persistKDFSalt(salt); err != nil {
-		return err
+	if err := crypto.ValidateKDFSalt(salt); err != nil {
+		return fmt.Errorf("invalid KDF salt: %w", err)
 	}
-
 	manifestPath, snapshotDir, err := cachePaths()
 	if err != nil {
 		return err
 	}
-
-	latestSnapshotID = strings.TrimSpace(latestSnapshotID)
-	latestManifest, ok := manifests[latestSnapshotID]
-	if !ok || latestManifest == nil {
-		return fmt.Errorf("latest snapshot manifest %q is required", latestSnapshotID)
-	}
-
-	manifestTmpPath := manifestPath + ".tmp"
-	if err := backup.SaveManifest(manifestTmpPath, latestManifest); err != nil {
-		return fmt.Errorf("write local manifest cache: %w", err)
-	}
-
-	snapshotTmpDir := snapshotDir + ".tmp"
-	if err := os.RemoveAll(snapshotTmpDir); err != nil {
-		return fmt.Errorf("reset local snapshot cache temp dir: %w", err)
-	}
-
-	snapshotIDs := make([]string, 0, len(manifests))
-	for snapshotID := range manifests {
-		snapshotIDs = append(snapshotIDs, snapshotID)
-	}
-	sort.Strings(snapshotIDs)
-	for _, snapshotID := range snapshotIDs {
-		snapshotPath := filepath.Join(snapshotTmpDir, snapshotID+".json")
-		if err := backup.SaveManifest(snapshotPath, manifests[snapshotID]); err != nil {
-			return fmt.Errorf("write local snapshot cache: %w", err)
-		}
-	}
-
-	if err := os.RemoveAll(snapshotDir); err != nil {
-		return fmt.Errorf("reset local snapshot cache: %w", err)
-	}
-	if err := os.Rename(snapshotTmpDir, snapshotDir); err != nil {
-		return fmt.Errorf("replace local snapshot cache: %w", err)
-	}
-	if err := os.Rename(manifestTmpPath, manifestPath); err != nil {
-		return fmt.Errorf("replace local manifest cache: %w", err)
-	}
-	return nil
-}
-
-func persistKDFSalt(salt []byte) error {
-	if err := crypto.ValidateKDFSalt(salt); err != nil {
-		return fmt.Errorf("invalid KDF salt: %w", err)
-	}
-
 	saltPath, err := state.KDFSaltPath()
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(saltPath), 0o755); err != nil {
-		return fmt.Errorf("create state dir: %w", err)
+	existing, err := os.ReadFile(saltPath)
+	if err != nil && !os.IsNotExist(err) {
+		return err
 	}
-	tmpPath := saltPath + ".tmp"
-	if err := os.WriteFile(tmpPath, salt, 0o600); err != nil {
-		return fmt.Errorf("write KDF salt: %w", err)
+	if err == nil && !bytes.Equal(existing, salt) {
+		entries, listErr := os.ReadDir(snapshotDir)
+		if listErr != nil && !os.IsNotExist(listErr) {
+			return listErr
+		}
+		if len(entries) > 0 || fileExists(manifestPath) {
+			return fmt.Errorf("local history uses a different recovery salt; use a separate Baxter state directory")
+		}
 	}
-	if err := os.Rename(tmpPath, saltPath); err != nil {
+
+	// A latest or selected fetch is only a subset of history. Stage complete
+	// files privately, then merge just those snapshots and publish latest last.
+	if err := os.MkdirAll(snapshotDir, 0o755); err != nil {
+		return err
+	}
+	stage, err := os.MkdirTemp(filepath.Dir(manifestPath), ".recovery-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(stage)
+	snapshotStage := filepath.Join(stage, "snapshots")
+	for id, m := range manifests {
+		if id == "" || filepath.Base(id) != id || id == "." || id == ".." || m == nil {
+			return fmt.Errorf("invalid snapshot %q", id)
+		}
+		if err := backup.SaveManifest(filepath.Join(snapshotStage, id+".json"), m); err != nil {
+			return fmt.Errorf("stage snapshot: %w", err)
+		}
+	}
+	saltTemp := filepath.Join(stage, "salt")
+	if err := os.WriteFile(saltTemp, salt, 0o600); err != nil {
+		return err
+	}
+	latestTemp := filepath.Join(stage, "latest")
+	if err := backup.SaveManifest(latestTemp, latest); err != nil {
+		return err
+	}
+	for id := range manifests {
+		name := id + ".json"
+		if err := os.Rename(filepath.Join(snapshotStage, name), filepath.Join(snapshotDir, name)); err != nil {
+			return fmt.Errorf("publish snapshot %q: %w", id, err)
+		}
+	}
+	if err := os.Rename(saltTemp, saltPath); err != nil {
 		return fmt.Errorf("persist KDF salt: %w", err)
+	}
+	if err := os.Rename(latestTemp, manifestPath); err != nil {
+		return fmt.Errorf("publish latest manifest: %w", err)
 	}
 	return nil
 }

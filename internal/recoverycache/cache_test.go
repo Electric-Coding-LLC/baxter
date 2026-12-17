@@ -131,8 +131,8 @@ func TestLoadManifestRefreshesStaleLatestCache(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list refreshed snapshots: %v", err)
 	}
-	if len(refreshedSnapshots) == 0 {
-		t.Fatal("expected refreshed local snapshots")
+	if len(refreshedSnapshots) != 2 || refreshedSnapshots[1].ID != staleSnapshotID {
+		t.Fatalf("latest refresh lost history: %v", refreshedSnapshots)
 	}
 	if refreshedSnapshots[0].ID != metadata.LatestSnapshotID {
 		t.Fatalf("unexpected refreshed latest snapshot: got %q want %q", refreshedSnapshots[0].ID, metadata.LatestSnapshotID)
@@ -232,6 +232,13 @@ func TestLoadManifestHydratesSelectedSnapshotWithoutFullHistory(t *testing.T) {
 	}
 	if trackingStore.listKeysCalls != 0 || len(trackingStore.listPrefixCalls) != 0 {
 		t.Fatalf("expected no remote key listings, got list=%d prefix=%v", trackingStore.listKeysCalls, trackingStore.listPrefixCalls)
+	}
+	if _, err := LoadManifest(cfg, trackingStore, remoteSnapshots[1].ID, func() (string, error) { return passphrase, nil }); err != nil {
+		t.Fatal(err)
+	}
+	merged, err := backup.ListSnapshotManifests(testManifestSnapshotsDir(t))
+	if err != nil || len(merged) != 3 {
+		t.Fatalf("selected refresh lost history: %v, %v", merged, err)
 	}
 }
 
