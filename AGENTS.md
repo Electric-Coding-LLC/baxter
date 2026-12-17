@@ -1,85 +1,35 @@
 # Baxter
 
-Baxter is a macOS backup utility with an S3 backend, built in Go (CLI/daemon) and Swift (menu bar app).
+Baxter is a Go CLI for encrypted application recovery on macOS. A per-user launch agent runs a single command. The legacy file CLI still reads and writes its own format.
 
-## Build & Test Commands
+## Checks
 
-```bash
-# Go tests (all)
-go test ./...
-
-# Single test
-go test ./internal/backup -run TestManifestRoundTrip -v
-
-# Benchmarks
-go test ./internal/backup -bench BenchmarkUploadPipelineCompressionImpact -benchmem
-
-# Vulnerability check
-govulncheck ./...
-
-# Run CLI
-go run ./cmd/baxter <subcommand>
-
-# Run daemon (single pass)
-go run ./cmd/baxterd --once
-
-# Swift style checks
-./scripts/swift-style.sh lint-check
-./scripts/swift-style.sh format-check
-./scripts/swift-style.sh format-apply
-
-# Swift style (changed files only, faster)
-./scripts/swift-style.sh lint-check --changed
-./scripts/swift-style.sh format-apply --changed
-
-# macOS app build & test
-xcodebuild -project apps/macos/BaxterApp.xcodeproj -scheme BaxterApp -configuration Debug build
-xcodebuild -project apps/macos/BaxterApp.xcodeproj -scheme BaxterApp -destination 'platform=macOS' test
-
-# Install Swift tooling
-brew bundle --file Brewfile --no-upgrade
-```
+Run `go test ./...`, `go test -race ./...`, `go vet ./...` and `govulncheck ./...`. Install the SQLite CLI for the application tests. On macOS run `./scripts/smoke-launchd.sh` using only its isolated job.
 
 ## Architecture
 
-**Two binaries + one macOS app:**
-- `cmd/baxter` — CLI (thin wrapper calling `internal/cli`)
-- `cmd/baxterd` — daemon with scheduler + IPC HTTP server on `127.0.0.1:41820`
-- `apps/macos/BaxterApp` — SwiftUI menu bar app that talks to the daemon via IPC
+- `cmd/baxter` calls `internal/cli` for application jobs, status and legacy commands.
+- `internal/application` stages a stable source, runs a native exporter against that copy, verifies its inventory and SQLite identity, and manages application repositories.
+- `internal/backup` scans files, deduplicates content and publishes encrypted manifests. Application exports require all entries.
+- `internal/crypto`, `internal/recovery`, `internal/recoverycache` and `internal/storage` handle encryption, metadata, legacy cache hydration and local/S3 objects.
+- `internal/config` and `internal/state` resolve TOML settings and private job state.
 
-**Core packages (`internal/`):**
-- `backup` — manifest, change-plan diffing, backup runner, snapshot management
-- `cli` — command handlers for backup, restore, verify, gc, snapshot
-- `config` — TOML config parsing/validation
-- `crypto` — AES-256-GCM encryption with Argon2id KDF, per-install salt
-- `daemon` — HTTP IPC server, scheduling, state machine, restore endpoints
-- `recovery` — recovery metadata and key resolution
-- `recoverycache` — restore list index caching
-- `state` — app directory path resolution (`~/Library/Application Support/baxter`)
-- `storage` — S3 backend + local object storage fallback
-
-**Data flow:** Config (TOML) → file scan → change-plan diff against manifest → encrypt (AES-256-GCM) → compress → store (S3 or local objects). Manifest snapshots are timestamped and immutable under `~/Library/Application Support/baxter/manifests`.
-
-**Encryption:** Payload version 3 (current). Decryption supports v2 and v3. v1 is unsupported.
-
-**IPC security:** Loopback-only by default. Optional token auth (`X-Baxter-Token`) with comma-separated rotation support.
+Never use live workspaces, accounts, secrets or real backups in tests. Review failure behavior before any publication or deletion. Use a dedicated repository for each application and keep samples synthetic.
 
 ## Code Conventions
 
 - Keep files around 500 lines when possible; split one that grows beyond that unless there is a strong reason not to.
 - Small, focused commits with imperative messages (e.g., "Add config parsing").
 - PR squash merge unless preserving individual commit history.
-- Swift files are linted by SwiftLint and formatted by SwiftFormat (rules in `.swiftlint.yml`).
-- Swift scope: only `apps/macos/BaxterApp/**/*.swift` and `apps/macos/BaxterAppTests/**/*.swift`.
 
 ## CI
 
-Main CI (`ci.yml`) runs four jobs: `go-test` (Ubuntu, 20min timeout), `swift-style` (macOS, SwiftLint+SwiftFormat), `macos-app-test` (Xcode tests + launchd smoke), `upgrade-preservation-smoke` (before/after binary upgrade validation).
+The Go suite, isolated macOS launchd check and before/after legacy CLI smoke test run on pull requests and main.
 
 ## Key Scripts
 
 - `scripts/release.sh <version>` — build multi-platform release artifacts to `dist/`
 - `scripts/install-launchd.sh` / `scripts/uninstall-launchd.sh` — manage launchd agent
-- `scripts/smoke-launchd-ipc.sh` — daemon launch + IPC smoke test
+- `scripts/smoke-launchd.sh` — isolated one-shot job test
 - `scripts/upgrade-preservation-smoke.sh` — before/after upgrade validation
 - `scripts/init-config.sh <paths...>` — initialize config with backup roots
