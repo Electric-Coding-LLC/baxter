@@ -86,3 +86,32 @@ func WriteEncryptedSnapshotManifest(store storage.ObjectStore, snapshotID string
 	}
 	return nil
 }
+
+func ReadEncryptedSnapshotManifest(store storage.ObjectStore, snapshotID string, keys [][]byte) (*Manifest, error) {
+	objectKey, err := RemoteSnapshotManifestObjectKey(snapshotID)
+	if err != nil {
+		return nil, err
+	}
+
+	payload, err := store.GetObject(objectKey)
+	if err != nil {
+		return nil, fmt.Errorf("get remote snapshot manifest: %w", err)
+	}
+
+	plain, err := crypto.DecryptBytesWithAnyKey(keys, payload)
+	if err != nil {
+		return nil, fmt.Errorf("decrypt remote snapshot manifest: %w", err)
+	}
+
+	var manifest Manifest
+	if err := json.Unmarshal(plain, &manifest); err != nil {
+		return nil, fmt.Errorf("decode remote snapshot manifest: %w", err)
+	}
+	if manifest.CreatedAt.IsZero() {
+		return nil, fmt.Errorf("remote snapshot has no creation time")
+	}
+	if manifest.Entries == nil {
+		manifest.Entries = []ManifestEntry{}
+	}
+	return &manifest, nil
+}

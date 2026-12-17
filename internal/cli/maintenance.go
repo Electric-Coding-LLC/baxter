@@ -5,6 +5,7 @@ import (
 
 	"baxter/internal/backup"
 	"baxter/internal/config"
+	"baxter/internal/recovery"
 	"baxter/internal/state"
 )
 
@@ -26,25 +27,14 @@ func runGC(cfg *config.Config, opts gcOptions) error {
 		Retain:     cfg.Retention.ManifestSnapshots,
 		MaxAgeDays: cfg.Retention.ManifestMaxAgeDays,
 	}
-	prunedSnapshots := 0
-	if opts.DryRun {
-		candidates, err := backup.PlanSnapshotPruneManifestsWithPolicy(snapshotDir, snapshotPolicy)
-		if err != nil {
-			return err
-		}
-		prunedSnapshots = len(candidates)
-	} else {
-		prunedSnapshots, err = backup.PruneSnapshotManifestsWithPolicy(snapshotDir, snapshotPolicy)
-		if err != nil {
-			return err
-		}
-	}
-
 	result, err := backup.GarbageCollectObjects(backup.GCOptions{
 		LatestManifestPath: manifestPath,
 		SnapshotDir:        snapshotDir,
 		Store:              store,
 		DryRun:             opts.DryRun,
+		Policy:             snapshotPolicy,
+		BackupSetID:        recovery.BackupSetID(cfg),
+		Passphrase:         func() (string, error) { return encryptionPassphrase(cfg) },
 	})
 	if err != nil {
 		return err
@@ -55,7 +45,7 @@ func runGC(cfg *config.Config, opts gcOptions) error {
 			"gc skipped: no manifest sources found (existing=%d retained=%d snapshots=%d)\n",
 			result.ExistingObjects,
 			result.RetainedObjects,
-			prunedSnapshots,
+			result.PrunedSnapshots,
 		)
 		return nil
 	}
@@ -67,7 +57,7 @@ func runGC(cfg *config.Config, opts gcOptions) error {
 			result.ExistingObjects,
 			result.CandidateDeletes,
 			result.RetainedObjects,
-			prunedSnapshots,
+			result.PrunedSnapshots,
 		)
 		return nil
 	}
@@ -79,7 +69,7 @@ func runGC(cfg *config.Config, opts gcOptions) error {
 		result.ExistingObjects,
 		result.DeletedObjects,
 		result.RetainedObjects,
-		prunedSnapshots,
+		result.PrunedSnapshots,
 	)
 	return nil
 }

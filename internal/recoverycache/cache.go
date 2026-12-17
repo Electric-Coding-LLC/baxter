@@ -1,7 +1,6 @@
 package recoverycache
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -223,7 +222,7 @@ func readVerifiedMetadata(cfg *config.Config, store storage.ObjectStore) (recove
 	return metadata, nil
 }
 
-func remoteManifestKey(resolvePassphrase PassphraseResolver, metadata recovery.Metadata) ([]byte, error) {
+func remoteManifestKeys(resolvePassphrase PassphraseResolver, metadata recovery.Metadata) ([][]byte, error) {
 	if resolvePassphrase == nil {
 		return nil, fmt.Errorf("passphrase resolver is required")
 	}
@@ -235,33 +234,7 @@ func remoteManifestKey(resolvePassphrase PassphraseResolver, metadata recovery.M
 	if err != nil {
 		return nil, err
 	}
-	return keySet.Primary, nil
-}
-
-func readRemoteSnapshotManifest(store storage.ObjectStore, snapshotID string, key []byte) (*backup.Manifest, error) {
-	objectKey, err := backup.RemoteSnapshotManifestObjectKey(snapshotID)
-	if err != nil {
-		return nil, err
-	}
-
-	payload, err := store.GetObject(objectKey)
-	if err != nil {
-		return nil, fmt.Errorf("get remote snapshot manifest: %w", err)
-	}
-
-	plain, err := crypto.DecryptBytes(key, payload)
-	if err != nil {
-		return nil, fmt.Errorf("decrypt remote snapshot manifest: %w", err)
-	}
-
-	var manifest backup.Manifest
-	if err := json.Unmarshal(plain, &manifest); err != nil {
-		return nil, fmt.Errorf("decode remote snapshot manifest: %w", err)
-	}
-	if manifest.Entries == nil {
-		manifest.Entries = []backup.ManifestEntry{}
-	}
-	return &manifest, nil
+	return keySet.Candidates, nil
 }
 
 func remoteSnapshotManifestSet(
@@ -279,7 +252,7 @@ func remoteSnapshotManifestSet(
 	if err != nil {
 		return nil, nil, err
 	}
-	key, err := remoteManifestKey(resolvePassphrase, metadata)
+	keys, err := remoteManifestKeys(resolvePassphrase, metadata)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -287,7 +260,7 @@ func remoteSnapshotManifestSet(
 	snapshotIDs := normalizeRequestedSnapshotIDs(latestSnapshotID, requestedSnapshotIDs)
 	manifests := make(map[string]*backup.Manifest, len(snapshotIDs))
 	for _, id := range snapshotIDs {
-		manifest, err := readRemoteSnapshotManifest(store, id, key)
+		manifest, err := backup.ReadEncryptedSnapshotManifest(store, id, keys)
 		if err != nil {
 			return nil, nil, err
 		}
