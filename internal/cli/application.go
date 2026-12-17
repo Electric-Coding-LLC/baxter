@@ -56,6 +56,9 @@ func runApplication(cfg *config.Config, args []string) error {
 		return errors.New(appUsage)
 	}
 	a := cfg.Application
+	if (action == "drill" || workspace) && len(a.SnapshotCommand) == 0 {
+		return errors.New("application.snapshot_command required for drills and workspace preparation")
+	}
 	setID := recovery.BackupSetID(cfg)
 	if a.LocalRepository != "" {
 		setID = "file:" + filepath.Clean(a.LocalRepository)
@@ -113,6 +116,7 @@ func runApplication(cfg *config.Config, args []string) error {
 	if err != nil {
 		return err
 	}
+	repo.Command = a.SnapshotCommand
 	if id == "latest" {
 		id = repo.Latest
 	}
@@ -122,15 +126,7 @@ func runApplication(cfg *config.Config, args []string) error {
 	case "key-copy":
 		return repo.SaveKeyCopy(to)
 	case "preflight":
-		src, err := os.Stat(a.Source)
-		if err != nil || !src.IsDir() || !filepath.IsAbs(a.Source) {
-			return errors.New("absolute source directory required")
-		}
-		app, err := os.Stat(a.Exporter)
-		if err != nil || !app.Mode().IsRegular() || app.Mode().Perm()&0111 == 0 || !filepath.IsAbs(a.Exporter) {
-			return errors.New("absolute application executable required")
-		}
-		if _, err := os.Stat("/usr/bin/sqlite3"); err != nil {
+		if err := repo.Command.Preflight(a.Source, work); err != nil {
 			return err
 		}
 		if _, err := repo.List(); err != nil {
@@ -173,21 +169,14 @@ func runApplication(cfg *config.Config, args []string) error {
 			return err
 		}
 		if workspace {
-			if err := os.Rename(filepath.Join(to, "export", application.InventoryName), filepath.Join(to, application.InventoryName)); err != nil {
-				return err
-			}
-			if err := os.Rename(filepath.Join(to, "export"), filepath.Join(to, "workspace")); err != nil {
+			if err := repo.PrepareWorkspace(ctx, id, to); err != nil {
 				return err
 			}
 		}
-		fmt.Printf("%s complete snapshot=%s\n", action, id)
+		fmt.Printf("%s complete snapshot=%s application_validated=%t\n", action, id, len(repo.Command) != 0)
 		return nil
 	}
-	export, err := application.Capture(ctx, a.Source, a.Exporter, work)
-	if err != nil {
-		return err
-	}
-	result, err := repo.Backup(ctx, export, work)
+	result, err := repo.Backup(ctx, a.Source, work)
 	if err != nil {
 		return err
 	}

@@ -18,10 +18,11 @@ import (
 
 // Application repositories never share keys or retention with file backups.
 type Repository struct {
-	Store  storage.ObjectStore
-	SetID  string
-	keys   recovery.KeySet
-	Latest string
+	Store   storage.ObjectStore
+	SetID   string
+	keys    recovery.KeySet
+	Latest  string
+	Command Command
 }
 
 func Open(store storage.ObjectStore, setID, pass string, create bool) (*Repository, error) {
@@ -98,18 +99,26 @@ func (r *Repository) manifest(id string) (*backup.Manifest, error) {
 		}
 		seen[e.Path] = true
 	}
-	if !seen[InventoryName] || !seen[dbName] || !seen["authority.json"] {
+	if len(seen) == 0 {
 		return nil, errors.New("incomplete snapshot")
 	}
 	return m, nil
 }
 
-func (r *Repository) Backup(ctx context.Context, export, work string) (backup.RunResult, error) {
+func (r *Repository) Backup(ctx context.Context, source, work string) (backup.RunResult, error) {
 	var empty backup.RunResult
-	hashes := map[string]string{}
-	id, err := validate(ctx, export, hashes)
+	if err := r.Command.Preflight(source, work); err != nil {
+		return empty, err
+	}
+	export := filepath.Join(work, "export")
+	m, err := r.Command.run(ctx, "snapshot", source, export)
 	if err != nil {
 		return empty, err
+	}
+	id := m.ApplicationID
+	hashes := make(map[string]string, len(m.Files))
+	for _, f := range m.Files {
+		hashes[f.Path] = f.Digest
 	}
 	manifestPath := filepath.Join(work, "previous.json")
 	if r.Latest != "" {
@@ -237,12 +246,45 @@ func (r *Repository) Restore(ctx context.Context, id, destination string) error 
 			return closeErr
 		}
 	}
-	appID, err := Validate(ctx, temp)
-	if err != nil {
-		return fmt.Errorf("recovered export: %w", err)
-	}
-	if appID != m.ApplicationID {
-		return errors.New("recovered workspace identity mismatch")
+	if len(r.Command) != 0 {
+		checked, err := r.Command.run(ctx, "validate-snapshot", temp, "")
+		if err != nil {
+			return fmt.Errorf("recovered export: %w", err)
+		}
+		if checked.ApplicationID != m.ApplicationID || len(checked.Files) != len(m.Entries) {
+			return errors.New("recovered export identity or file count mismatch")
+		}
+		expected := make(map[string]string, len(m.Entries))
+		for _, e := range m.Entries {
+			expected[e.Path] = e.SHA256
+		}
+		for _, f := range checked.Files {
+			if expected[f.Path] != f.Digest {
+				return errors.New("validator changed recovered content")
+			}
+		}
 	}
 	return os.Rename(temp, filepath.Join(destination, "export"))
+}
+
+// PrepareWorkspace leaves the recovered export intact, even if preparation fails.
+func (r *Repository) PrepareWorkspace(ctx context.Context, id, destination string) error {
+	m, err := r.manifest(id)
+	if err != nil {
+		return err
+	}
+	temp, err := os.MkdirTemp(destination, ".prepare-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(temp)
+	pending := filepath.Join(temp, "workspace")
+	checked, err := r.Command.run(ctx, "prepare-workspace", filepath.Join(destination, "export"), pending)
+	if err != nil {
+		return err
+	}
+	if checked.ApplicationID != m.ApplicationID {
+		return errors.New("prepared workspace identity mismatch")
+	}
+	return os.Rename(pending, filepath.Join(destination, "workspace"))
 }
