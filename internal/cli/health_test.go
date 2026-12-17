@@ -66,3 +66,16 @@ func TestApplicationRequiresDedicatedConfig(t *testing.T) {
 		}
 	}
 }
+
+func TestRecoveryRequiresApplicationForNativeChecks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config")
+	if err := os.WriteFile(path, []byte("[application]\nlocal_repository='/tmp/r'"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"drill"}, {"recover", "--workspace", "--to", t.TempDir()}} {
+		err := Run(append([]string{"-config", path, "app"}, args...))
+		if err == nil || !strings.Contains(err.Error(), "snapshot_command") {
+			t.Fatalf("did not require native validation: %v", err)
+		}
+	}
+}

@@ -1,16 +1,26 @@
 # Application recovery
 
-## Scope
+## Snapshot command
 
-The capture adapter expects a workspace with `workspace.sqlite`, `authority.json` and related regular files. Its exporter must support the following invocation on an isolated copy.
+Set `application.snapshot_command` to an array beginning with an absolute executable path. Any following arguments form a fixed prefix. Baxter appends the arguments below literally, without a shell. The command is trusted code with the user's file access. Use a program that can run unattended with a private working directory, temporary HOME and TMPDIR and only a system PATH. Never take the command from an archive.
 
-```sh
-"$exporter" --storage-maintenance backup --data "$staged" --destination "$export"
+| Arguments appended by Baxter | Application responsibility |
+|---|---|
+| `snapshot --data SOURCE --destination NEW` | Read the live source safely, choose exclusions, create and validate a self-contained snapshot in a new directory. Fail if consistency cannot be established. |
+| `validate-snapshot --data EXPORT` | Check native integrity and identity without modifying the recovered files or opening a live host. Required for drills. |
+| `prepare-workspace --data EXPORT --destination NEW` | Optionally create a separate, inactive workspace from a checked export. Required only for `recover --workspace`. |
+
+On success exit zero and write one UTF-8 JSON object to stdout (at most 64 MiB). Report the destination tree, or the input tree for validation. Include every regular file, including any native metadata. For example, this describes a single empty file.
+
+```json
+{"version":1,"applicationID":"stable-store-42","files":[{"path":"notes/empty.txt","length":0,"digest":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}]}
 ```
 
-The adapter takes an online SQLite backup including committed log pages and copies regular files into private staging. It compares names, file identities, modes, sizes and modification times across the capture. Detected changes cause up to three attempts. A busy source can miss a run. This check cannot make independent application writes into one transaction. A stopped source is preferable when the application has long multi-file operations.
+Use the same nonblank applicationID for every snapshot of one data set. Paths must be unique, relative and slash-separated without dot components. Length is in bytes. Digest is lowercase SHA-256. Baxter compares the entire tree to this list and rejects links, special files, missing or extra files and empty inventories. Empty directories and file permissions are not preserved. Include any necessary recovery metadata in the files themselves. The JSON reply travels over stdout only. Exit nonzero on failure. Baxter omits child output from logs.
 
-The native exporter controls exclusions such as fetched mail and rebuildable search indexes. The adapter omits control traffic, temporary files, the search database and database working files. Unsupported links fail capture. The export must include a version 1 `backup-manifest.json` with a complete SHA-256 inventory, database format, operational write count and workspace identity. Baxter checks those fields against the authority record and database, including integrity and foreign keys. Missing entries and unlisted files invalidate the export.
+## Upgrading an existing job
+
+Keep the current job in place until the application implements these operations. Rehearse with a disposable repository first. Replace `exporter` with `snapshot_command` in a separate config. Keep the original repository, passphrase and exact application ID. Run a drill against an older snapshot before switching the scheduled job. Existing encrypted manifests and recovery keys need no conversion. Baxter refuses the legacy setting to prevent launching an incompatible application against live data.
 
 Only the export is covered. Separately account for linked folders, repository edits, provider sessions, preferences outside the data directory, credentials and device identities. Never assume an external path in a recovered record points to the intended files. Temporary plaintext is private and removed on normal exit. Check for interrupted job directories after a crash.
 
@@ -49,10 +59,10 @@ Zero keeps every remote snapshot. A limit of two or more retains the newest N po
 
 ## Recover without the original Mac
 
-1. Keep the old host offline. Use a compatible application build, the CLI, read-only S3 access, the passphrase and the original repository settings. Omit source and exporter paths on the replacement. No previous local manifest or salt is necessary.
+1. Keep the old host offline. Use a compatible application build, the CLI, read-only S3 access, the passphrase and the original repository settings. Omit the source path. Keep the trusted snapshot command for application validation. If the application is unavailable, omit the command and use plain `recover` for a byte-verified export only (`application_validated=false`). No previous local manifest or salt is necessary.
 2. List and select a snapshot. Use `--key-copy FILE` on list, verify, drill or recover if remote recovery metadata is lost. A saved pointer can be outdated. Select a retained ID explicitly.
 3. Restore to a new private directory. Use the application's offline recovery report on the export. Confirm recent known work, attachments, identity, format, linked resources and access changes.
-4. To stage an inactive workspace, use `--workspace` with a second new destination. The inventory stays beside the workspace. Inspect it with the compatible build before adopting it. Follow the application's recovery review, reauthenticate services and pair devices again. Review pending work before starting any background jobs. Baxter never starts a recovered host or overwrites an existing directory.
+4. To stage an inactive workspace, use `--workspace` with a second new destination. The original export remains alongside the workspace. Inspect it with the compatible build before adopting it. Follow the application's recovery review, reauthenticate services and pair devices again. Review pending work before starting any background jobs. Baxter never starts a recovered host or overwrites an existing directory.
 
 ```sh
 baxter -config "$cfg" app list --key-copy "$kit"

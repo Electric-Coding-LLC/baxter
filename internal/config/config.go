@@ -11,11 +11,11 @@ import (
 )
 
 type ApplicationConfig struct {
-	Source           string `toml:"source"`
-	Exporter         string `toml:"exporter"`
-	LocalRepository  string `toml:"local_repository"`
-	RemoteSnapshots  int    `toml:"remote_snapshots"`
-	HeartbeatAccount string `toml:"heartbeat_account"`
+	Source           string   `toml:"source"`
+	SnapshotCommand  []string `toml:"snapshot_command"`
+	LocalRepository  string   `toml:"local_repository"`
+	RemoteSnapshots  int      `toml:"remote_snapshots"`
+	HeartbeatAccount string   `toml:"heartbeat_account"`
 }
 
 type Config struct {
@@ -111,6 +111,9 @@ func Load(path string) (*Config, error) {
 		return nil, err
 	}
 
+	if meta.IsDefined("application", "exporter") {
+		return nil, errors.New("replace application.exporter with snapshot_command for a compatible exporter, or omit it for archive-only recovery")
+	}
 	if cfg.Application != nil && len(meta.Undecoded()) != 0 {
 		return nil, errors.New("unknown application configuration field")
 	}
@@ -215,6 +218,9 @@ func (c *Config) Validate() error {
 		}
 		if (a.LocalRepository == "") == (c.S3.Bucket == "") {
 			return errors.New("choose exactly one application repository: explicit local_repository or s3.bucket")
+		}
+		if a.SnapshotCommand != nil && (len(a.SnapshotCommand) == 0 || !filepath.IsAbs(a.SnapshotCommand[0])) {
+			return errors.New("snapshot_command must begin with an absolute executable path")
 		}
 		if a.LocalRepository != "" && !filepath.IsAbs(a.LocalRepository) {
 			return errors.New("local_repository must be absolute")

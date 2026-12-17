@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -26,16 +25,9 @@ func must(t *testing.T, err error) {
 
 func seed(t *testing.T) string {
 	t.Helper()
-	if _, err := os.Stat("/usr/bin/sqlite3"); err != nil {
-		t.Skip("sqlite3 CLI not installed")
-	}
 	dir := t.TempDir()
-	out, err := exec.Command("/usr/bin/sqlite3", "-init", "/dev/null", filepath.Join(dir, dbName),
-		"PRAGMA user_version=7; CREATE TABLE store_metadata(singleton,store_id,authority_generation,operational_writes); INSERT INTO store_metadata VALUES(1,'owner','generation',12);").CombinedOutput()
-	if err != nil {
-		t.Fatalf("%s: %v", out, err)
-	}
-	must(t, os.WriteFile(filepath.Join(dir, "authority.json"), []byte(`{"version":1,"storeID":"owner","generation":"generation"}`), 0600))
+	must(t, os.Mkdir(filepath.Join(dir, "assets"), 0700))
+	must(t, os.WriteFile(filepath.Join(dir, "assets", "picture"), []byte("unchanged"), 0600))
 	seal(t, dir, "one")
 	return dir
 }
@@ -43,19 +35,41 @@ func seed(t *testing.T) string {
 func seal(t *testing.T, dir, version string) {
 	t.Helper()
 	must(t, os.WriteFile(filepath.Join(dir, ".localized"), []byte(version), 0600))
-	m := inventoryRecord{Version: 1, StoreID: "owner", AuthorityGeneration: "generation", Format: 7, OperationalWrites: 12}
-	m.Files.Version = 1
-	for _, name := range []string{"authority.json", dbName, ".localized"} {
+}
+
+// A synthetic application with its own snapshot format. It receives only
+// literal arguments, and emits its receipt independently of the export tree.
+func fixture(t *testing.T, dir string) Command {
+	t.Helper()
+	script := filepath.Join(t.TempDir(), "test exporter")
+	var files []map[string]any
+	for _, name := range []string{"assets/picture", ".localized"} {
 		path := filepath.Join(dir, name)
 		sum, err := digest(path)
 		must(t, err)
 		info, err := os.Stat(path)
 		must(t, err)
-		m.Files.Files = append(m.Files.Files, fileRecord{Path: name, Digest: sum, Length: info.Size()})
+		files = append(files, map[string]any{"path": name, "digest": sum, "length": info.Size()})
 	}
-	data, err := json.Marshal(m)
+	data, err := json.Marshal(map[string]any{"version": 1, "applicationID": "owner", "files": files})
 	must(t, err)
-	must(t, os.WriteFile(filepath.Join(dir, InventoryName), data, 0600))
+	must(t, os.WriteFile(script, []byte(`#!/bin/sh
+set -eu
+test -z "${BAXTER_PASSPHRASE:-}${AWS_SECRET_ACCESS_KEY:-}"
+test "$1" = 'prefix ; $HOME'
+test "$3" = "--data"
+case "$2" in
+snapshot|prepare-workspace)
+  test "$5" = "--destination"
+  mkdir "$6"
+  cp -R "$4/assets" "$4/.localized" "$6"
+  ;;
+validate-snapshot) test -f "$4/assets/picture" ;;
+*) exit 2 ;;
+esac
+echo '`+string(data)+`'
+`), 0700))
+	return Command{script, "prefix ; $HOME"}
 }
 
 func TestRecoveryWithoutMachineStateAndPrune(t *testing.T) {
@@ -66,9 +80,10 @@ func TestRecoveryWithoutMachineStateAndPrune(t *testing.T) {
 	must(t, err)
 	for i, version := range []string{"one", "one", "two", "three"} {
 		seal(t, dir, version)
+		repo.Command = fixture(t, dir)
 		result, err := repo.Backup(ctx, dir, t.TempDir())
 		must(t, err)
-		if result.Uploaded != []int{4, 0, 2, 2}[i] {
+		if result.Uploaded != []int{2, 0, 1, 1}[i] {
 			t.Fatalf("unexpected upload count %d", result.Uploaded)
 		}
 	}
@@ -88,7 +103,7 @@ func TestRecoveryWithoutMachineStateAndPrune(t *testing.T) {
 	must(t, err)
 	after, err := store.ListKeys()
 	must(t, err)
-	if len(plan.Snapshots) != 2 || len(plan.Objects) != 2 || !slices.Equal(before, after) {
+	if len(plan.Snapshots) != 2 || len(plan.Objects) != 1 || !slices.Equal(before, after) {
 		t.Fatalf("preview %v", plan)
 	}
 	_, err = fresh.Prune(2, true)
@@ -118,6 +133,7 @@ func TestFailClosed(t *testing.T) {
 	store := storage.NewLocalClient(t.TempDir())
 	r, err := Open(store, "test", "key", true)
 	must(t, err)
+	r.Command = fixture(t, dir)
 	for range 3 {
 		_, err := r.Backup(ctx, dir, t.TempDir())
 		must(t, err)
@@ -154,63 +170,6 @@ func TestFailClosed(t *testing.T) {
 	}
 }
 
-func TestRejectInvalidExports(t *testing.T) {
-	for _, name := range []string{"missing", "extra", "altered", "sidecar", "identity", "link"} {
-		t.Run(name, func(t *testing.T) {
-			dir := seed(t)
-			switch name {
-			case "missing":
-				must(t, os.Remove(filepath.Join(dir, ".localized")))
-			case "extra":
-				must(t, os.WriteFile(filepath.Join(dir, "extra"), nil, 0600))
-			case "altered":
-				must(t, os.WriteFile(filepath.Join(dir, ".localized"), []byte("two"), 0600))
-			case "sidecar":
-				must(t, os.WriteFile(filepath.Join(dir, dbName+"-wal"), nil, 0600))
-			case "identity":
-				must(t, os.WriteFile(filepath.Join(dir, "authority.json"), []byte(`{"version":1,"storeID":"other","generation":"generation"}`), 0600))
-				seal(t, dir, "one")
-			case "link":
-				must(t, os.Symlink(dbName, filepath.Join(dir, "link")))
-			}
-			if _, err := Validate(context.Background(), dir); err == nil {
-				t.Fatal("accepted invalid export")
-			}
-		})
-	}
-}
-
-func TestCaptureOnlyStagesData(t *testing.T) {
-	live := seed(t)
-	must(t, os.Remove(filepath.Join(live, InventoryName)))
-	must(t, os.WriteFile(filepath.Join(live, "chat-search.sqlite"), []byte("cache"), 0600))
-	script := filepath.Join(t.TempDir(), "export")
-	t.Setenv("BAXTER_PASSPHRASE", "not-for-exporter")
-	must(t, os.WriteFile(script, []byte(`#!/bin/sh
-set -eu
-test -z "${BAXTER_PASSPHRASE:-}"
-test "$1" = "--storage-maintenance"
-test "$2" = "backup"
-test -f "$4/workspace.sqlite"
-test ! -f "$4/chat-search.sqlite"
-mkdir "$6"
-printf 'staged' > "$4/.localized"
-cp "$4/.localized" "$6/value"
-`), 0700))
-	export, err := Capture(context.Background(), live, script, t.TempDir())
-	must(t, err)
-	b, err := os.ReadFile(filepath.Join(export, "value"))
-	must(t, err)
-	if string(b) != "staged" {
-		t.Fatal("export missing")
-	}
-	b, err = os.ReadFile(filepath.Join(live, ".localized"))
-	must(t, err)
-	if string(b) != "one" {
-		t.Fatal("live file changed")
-	}
-}
-
 type corruptingStore struct{ *storage.LocalClient }
 
 func (s corruptingStore) PutObject(key string, b []byte) error {
@@ -225,7 +184,9 @@ func TestVerifyBeforePublish(t *testing.T) {
 	store := corruptingStore{storage.NewLocalClient(t.TempDir())}
 	r, err := Open(store, "test", "key", true)
 	must(t, err)
-	if _, err = r.Backup(context.Background(), seed(t), t.TempDir()); err == nil {
+	dir := seed(t)
+	r.Command = fixture(t, dir)
+	if _, err = r.Backup(context.Background(), dir, t.TempDir()); err == nil {
 		t.Fatal("accepted a broken upload")
 	}
 	metadata, err := recovery.ReadMetadata(store)
@@ -243,7 +204,9 @@ func TestUseOfflineKeyCopyAfterMetadataLoss(t *testing.T) {
 	store := storage.NewLocalClient(t.TempDir())
 	r, err := Open(store, "test", "key", true)
 	must(t, err)
-	_, err = r.Backup(ctx, seed(t), t.TempDir())
+	dir := seed(t)
+	r.Command = fixture(t, dir)
+	_, err = r.Backup(ctx, dir, t.TempDir())
 	must(t, err)
 	file := filepath.Join(t.TempDir(), "recovery.json")
 	must(t, r.SaveKeyCopy(file))
