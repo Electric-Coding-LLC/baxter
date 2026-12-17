@@ -18,7 +18,7 @@ import (
 	"baxter/internal/storage"
 )
 
-const appUsage = "usage: baxter app run | scheduled | status | list | verify [--snapshot ID] | drill [--snapshot ID] | recover --to NEW_DIR [--snapshot ID] | prune [--apply]"
+const appUsage = "usage: baxter app preflight | run | scheduled | status | list | verify [--snapshot ID] | drill [--snapshot ID] | key-copy --to NEW_FILE | recover --to NEW_DIR [--snapshot ID] [--key-copy FILE] [--workspace] | prune [--apply]"
 
 func runApplication(cfg *config.Config, args []string) error {
 	if cfg.Application == nil {
@@ -29,13 +29,19 @@ func runApplication(cfg *config.Config, args []string) error {
 	}
 	action := args[0]
 	flags := flag.NewFlagSet("app "+action, flag.ContinueOnError)
-	var id, to string
-	var apply bool
+	var id, to, keyCopy string
+	var apply, workspace bool
 	switch action {
-	case "run", "scheduled", "list", "status":
+	case "preflight", "run", "scheduled", "status":
+	case "key-copy":
+		flags.StringVar(&to, "to", "", "new file for wrapped recovery metadata")
+	case "list":
+		flags.StringVar(&keyCopy, "key-copy", "", "use a saved recovery file")
 	case "verify", "drill", "recover":
+		flags.StringVar(&keyCopy, "key-copy", "", "use a saved recovery file")
 		flags.StringVar(&id, "snapshot", "latest", "stored snapshot ID")
 		if action == "recover" {
+			flags.BoolVar(&workspace, "workspace", false, "stage an inactive workspace in the new directory")
 			flags.StringVar(&to, "to", "", "new absolute destination")
 		}
 	case "prune":
@@ -92,11 +98,17 @@ func runApplication(cfg *config.Config, args []string) error {
 			return err
 		}
 	}
+	if keyCopy != "" {
+		store, err = application.WithKeyCopy(store, keyCopy)
+		if err != nil {
+			return err
+		}
+	}
 	pass, err := encryptionPassphrase(cfg)
 	if err != nil {
 		return err
 	}
-	writing := action == "run" || action == "scheduled"
+	writing := action == "run" || action == "scheduled" || action == "preflight"
 	repo, err := application.Open(store, setID, pass, writing)
 	if err != nil {
 		return err
@@ -107,6 +119,27 @@ func runApplication(cfg *config.Config, args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Minute)
 	defer cancel()
 	switch action {
+	case "key-copy":
+		return repo.SaveKeyCopy(to)
+	case "preflight":
+		src, err := os.Stat(a.Source)
+		if err != nil || !src.IsDir() || !filepath.IsAbs(a.Source) {
+			return errors.New("absolute source directory required")
+		}
+		app, err := os.Stat(a.Exporter)
+		if err != nil || !app.Mode().IsRegular() || app.Mode().Perm()&0111 == 0 || !filepath.IsAbs(a.Exporter) {
+			return errors.New("absolute application executable required")
+		}
+		if _, err := os.Stat("/usr/bin/sqlite3"); err != nil {
+			return err
+		}
+		if _, err := repo.List(); err != nil {
+			return err
+		}
+		if repo.Latest != "" {
+			return repo.Verify(repo.Latest)
+		}
+		return nil
 	case "list":
 		ids, err := repo.List()
 		if err != nil {
@@ -138,6 +171,14 @@ func runApplication(cfg *config.Config, args []string) error {
 		}
 		if err := repo.Restore(ctx, id, to); err != nil {
 			return err
+		}
+		if workspace {
+			if err := os.Rename(filepath.Join(to, "export", application.InventoryName), filepath.Join(to, application.InventoryName)); err != nil {
+				return err
+			}
+			if err := os.Rename(filepath.Join(to, "export"), filepath.Join(to, "workspace")); err != nil {
+				return err
+			}
 		}
 		fmt.Printf("%s complete snapshot=%s\n", action, id)
 		return nil

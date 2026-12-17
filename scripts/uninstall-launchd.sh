@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-HOME_DIR="${BAXTER_HOME_DIR:-${HOME:?HOME is required}}"
-LABEL="${BAXTER_LAUNCHD_LABEL:-com.electriccoding.baxterd}"
-PLIST_PATH="$HOME_DIR/Library/LaunchAgents/$LABEL.plist"
-
-launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
-rm -f "$PLIST_PATH"
-
-echo "Uninstalled $LABEL"
+home="${BAXTER_HOME_DIR:-$HOME}"
+label="${BAXTER_LAUNCHD_LABEL:-com.electriccoding.baxter.recovery}"
+[[ "$label" =~ ^com\.electriccoding\.baxter\.recovery([.][a-zA-Z0-9-]+)*$ ]] || exit 2
+target="gui/$(id -u)/$label"
+if launchctl print "$target" >/dev/null 2>&1; then
+  launchctl bootout "$target"
+fi
+rm -f "$home/Library/LaunchAgents/$label.plist"
+echo "Removed $label. Backups and configuration were preserved."
