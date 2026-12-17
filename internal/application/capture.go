@@ -34,7 +34,7 @@ func Capture(ctx context.Context, source, executable, work string) (string, erro
 	if err != nil {
 		return "", err
 	}
-	if rel, err := filepath.Rel(source, work); err != nil || rel == "." || filepath.IsLocal(rel) {
+	if rel, err := filepath.Rel(source, work); err != nil || filepath.IsLocal(rel) {
 		return "", errors.New("staging must be outside the application data")
 	}
 	for attempt := 0; attempt < 3; attempt++ {
@@ -185,7 +185,7 @@ func copyRegular(root *os.Root, name string, info fs.FileInfo, dest string) erro
 }
 
 func sqlite(ctx context.Context, dir, db, query string) (string, error) {
-	// Disable user startup files and shell extensions. Only fixed queries and
+	// Disable user startup files. Only fixed queries and
 	// a constant .backup target are used; paths are separate arguments.
 	cmd := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-batch", "-bail", "-init", "/dev/null", "-readonly", db, ".timeout 3000", query)
 	cmd.Dir = dir

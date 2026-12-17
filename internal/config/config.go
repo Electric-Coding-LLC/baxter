@@ -219,6 +219,12 @@ func (c *Config) Validate() error {
 		if a.LocalRepository != "" && !filepath.IsAbs(a.LocalRepository) {
 			return errors.New("local_repository must be absolute")
 		}
+		if a.LocalRepository != "" && a.Source != "" {
+			rel, err := filepath.Rel(a.Source, a.LocalRepository)
+			if err != nil || filepath.IsLocal(rel) {
+				return errors.New("repository must be outside the source")
+			}
+		}
 		if a.RemoteSnapshots < 0 || a.RemoteSnapshots == 1 {
 			return errors.New("remote_snapshots must be zero (disabled) or at least two")
 		}

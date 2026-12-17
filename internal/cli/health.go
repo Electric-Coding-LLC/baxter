@@ -47,7 +47,7 @@ func showHealth(dir string, now time.Time) error {
 	if _, err := os.Stat(filepath.Join(dir, "pending")); !os.IsNotExist(err) {
 		return errors.New("scheduled run still active or failed")
 	}
-	if record.Completed.After(now) || now.Sub(record.Completed) > 2*time.Hour || now.Sub(record.Verified) > 26*time.Hour || now.Sub(record.Drilled) > 8*24*time.Hour {
+	if record.Snapshot == "" || record.Verified.After(now) || record.Drilled.After(now) || record.Completed.After(now) || now.Sub(record.Completed) > 2*time.Hour || now.Sub(record.Verified) > 26*time.Hour || now.Sub(record.Drilled) > 8*24*time.Hour {
 		return errors.New("application recovery overdue or never run")
 	}
 	return nil
@@ -58,8 +58,9 @@ func maintain(ctx context.Context, repo *application.Repository, a *config.Appli
 	if err != nil {
 		return err
 	}
-	if now.Sub(record.Verified) >= 24*time.Hour || record.Verified.After(now) || now.Sub(record.Drilled) >= 7*24*time.Hour || record.Drilled.After(now) {
-		if now.Sub(record.Drilled) >= 7*24*time.Hour || record.Drilled.After(now) {
+	drillDue := now.Sub(record.Drilled) >= 7*24*time.Hour || record.Drilled.After(now)
+	if drillDue || now.Sub(record.Verified) >= 24*time.Hour || record.Verified.After(now) {
+		if drillDue {
 			if err := repo.Restore(ctx, repo.Latest, filepath.Join(work, "drill")); err != nil {
 				return err
 			}

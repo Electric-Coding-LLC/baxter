@@ -237,3 +237,26 @@ func TestVerifyBeforePublish(t *testing.T) {
 		t.Fatal("missing selector validation")
 	}
 }
+
+func TestUseOfflineKeyCopyAfterMetadataLoss(t *testing.T) {
+	ctx := context.Background()
+	store := storage.NewLocalClient(t.TempDir())
+	r, err := Open(store, "test", "key", true)
+	must(t, err)
+	_, err = r.Backup(ctx, seed(t), t.TempDir())
+	must(t, err)
+	file := filepath.Join(t.TempDir(), "recovery.json")
+	must(t, r.SaveKeyCopy(file))
+	if err := r.SaveKeyCopy(file); err == nil {
+		t.Fatal("overwrote existing key copy")
+	}
+	must(t, store.DeleteObject(recovery.MetadataObjectKey()))
+	fallback, err := WithKeyCopy(store, file)
+	must(t, err)
+	recovered, err := Open(fallback, "test", "key", false)
+	must(t, err)
+	must(t, recovered.Restore(ctx, r.Latest, filepath.Join(t.TempDir(), "restore")))
+	if _, err := recovery.ReadMetadata(store); !errors.Is(err, recovery.ErrMetadataNotFound) {
+		t.Fatal("unexpected metadata write")
+	}
+}

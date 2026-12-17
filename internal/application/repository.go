@@ -144,8 +144,15 @@ func (r *Repository) Backup(ctx context.Context, export, work string) (backup.Ru
 	cfg := config.DefaultConfig()
 	cfg.BackupRoots = []string{export}
 	result, err := backup.Run(cfg, backup.RunOptions{
-		ManifestPath: manifestPath, SnapshotDir: filepath.Join(work, "history"), ApplicationID: id, ApplicationFiles: hashes,
-		EncryptionKey: r.keys.Primary, KDFSalt: r.keys.KDFSalt, WrappedMasterKey: r.keys.WrappedMasterKey, BackupSetID: r.SetID, Store: r.Store,
+		ManifestPath:     manifestPath,
+		SnapshotDir:      filepath.Join(work, "history"),
+		ApplicationID:    id,
+		ApplicationFiles: hashes,
+		EncryptionKey:    r.keys.Primary,
+		KDFSalt:          r.keys.KDFSalt,
+		WrappedMasterKey: r.keys.WrappedMasterKey,
+		BackupSetID:      r.SetID,
+		Store:            r.Store,
 	})
 	if err != nil {
 		return empty, err
