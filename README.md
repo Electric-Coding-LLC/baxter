@@ -43,4 +43,4 @@ This version retires the menu bar app, background daemon and HTTP interface. Bui
 
 ## Development
 
-Run `./scripts/check.sh` locally on macOS before pushing. Use synthetic data. The [contributing guide](CONTRIBUTING.md) covers setup, Linux checks and upgrade testing. GitHub Actions handles [release builds](docs/release-playbook.md) only.
+Run `./scripts/check.sh` locally on macOS before pushing. Use synthetic data. The [contributing guide](CONTRIBUTING.md) covers setup, Linux checks and upgrade testing. Build [release packages](docs/release-playbook.md) on the Mac. Only an explicit release request pushes a version tag.
