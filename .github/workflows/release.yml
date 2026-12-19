@@ -17,7 +17,7 @@ jobs:
       - run: ./scripts/release.sh "$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@v7
         with:
-          name: baxter
+          name: latch
           path: dist/${{ github.ref_name }}/*
           if-no-files-found: error
   publish:
@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: baxter
+          name: latch
           path: artifacts
       - uses: softprops/action-gh-release@v2
         with:

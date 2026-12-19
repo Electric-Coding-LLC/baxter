@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"baxter/internal/config"
+	"latch/internal/config"
 )
 
 func BackupSetID(cfg *config.Config) string {

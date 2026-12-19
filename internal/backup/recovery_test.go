@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"baxter/internal/config"
-	"baxter/internal/crypto"
-	"baxter/internal/recovery"
-	"baxter/internal/storage"
+	"latch/internal/config"
+	"latch/internal/crypto"
+	"latch/internal/recovery"
+	"latch/internal/storage"
 )
 
 func TestRunWritesEncryptedRemoteSnapshotAndRecoveryMetadata(t *testing.T) {

@@ -613,3 +613,25 @@ func TestValidateVerifyConfig(t *testing.T) {
 		}
 	})
 }
+
+func TestApplicationUpgradeDefaults(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.Application = &ApplicationConfig{HeartbeatAccount: "test"}
+	cfg.ApplyDefaults()
+	if cfg.Application.HeartbeatService != "baxter-heartbeat" {
+		t.Fatal("changed existing heartbeat service")
+	}
+	cfg.Application.HeartbeatService = "latch-heartbeat"
+	cfg.ApplyDefaults()
+	if cfg.Application.HeartbeatService != "latch-heartbeat" {
+		t.Fatal("ignored configured heartbeat service")
+	}
+	cfg.S3.Bucket = "test"
+	cfg.S3.Region = "us-east-1"
+	for _, prefix := range []string{"baxter/", "latch/"} {
+		cfg.S3.Prefix = prefix
+		if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "dedicated") {
+			t.Errorf("prefix %q: got %v", prefix, err)
+		}
+	}
+}

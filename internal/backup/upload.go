@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"sync"
 
-	"baxter/internal/crypto"
-	"baxter/internal/storage"
+	"latch/internal/crypto"
+	"latch/internal/storage"
 )
 
 // uploadOutcome describes how the upload pass differed from the scan.

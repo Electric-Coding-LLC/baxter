@@ -4,7 +4,8 @@ source = "/absolute/path/to/workspace"
 snapshot_command = ["/absolute/path/to/exporter", "maintenance"]
 # Zero disables deletion. A positive limit is applied after scheduled verification.
 remote_snapshots = 0
-# Optional HTTPS check-in URL in Keychain, service baxter-heartbeat.
+# Optional HTTPS check-in URL in Keychain, service latch-heartbeat.
+heartbeat_service = "latch-heartbeat"
 heartbeat_account = ""
 # For local rehearsals only, remove [s3] and set local_repository here.
 # local_repository = "/absolute/path/to/disposable-repository"
@@ -12,9 +13,9 @@ heartbeat_account = ""
 [s3]
 bucket = "replace-with-your-private-bucket"
 region = "us-east-1"
-prefix = "baxter/host/application/"
-aws_profile = "baxter-backup"
+prefix = "latch/host/application/"
+aws_profile = "latch-backup"
 
 [encryption]
-keychain_service = "baxter"
+keychain_service = "latch"
 keychain_account = "application"

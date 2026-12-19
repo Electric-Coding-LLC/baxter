@@ -5,8 +5,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"baxter/internal/recovery"
-	"baxter/internal/storage"
+	"latch/internal/recovery"
+	"latch/internal/storage"
 )
 
 // WithKeyCopy supplies an independently saved, wrapped master key for disaster

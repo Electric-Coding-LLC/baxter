@@ -1,6 +1,6 @@
-# Baxter
+# Latch
 
-Baxter is a Go CLI for encrypted application recovery on macOS. A per-user launch agent runs a single command. The legacy file CLI still reads and writes its own format.
+Latch is a Go CLI for encrypted application recovery on macOS. A per-user launch agent runs a single command. The legacy file CLI still reads and writes its own format.
 
 ## Checks
 
@@ -8,7 +8,7 @@ Run `go test ./...`, `go test -race ./...`, `go vet ./...` and `govulncheck ./..
 
 ## Architecture
 
-- `cmd/baxter` calls `internal/cli` for application jobs, status and legacy commands.
+- `cmd/latch` calls `internal/cli` for application jobs, status and legacy commands.
 - `internal/application` runs the trusted snapshot command, verifies the complete file inventory and manages application repositories. Keep application formats, consistency and workspace preparation in the exporter.
 - `internal/backup` scans files, deduplicates content and publishes encrypted manifests. Application exports require all entries.
 - `internal/crypto`, `internal/recovery`, `internal/recoverycache` and `internal/storage` handle encryption, metadata, legacy cache hydration and local/S3 objects.

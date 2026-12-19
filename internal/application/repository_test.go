@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"baxter/internal/backup"
-	"baxter/internal/recovery"
-	"baxter/internal/storage"
+	"latch/internal/backup"
+	"latch/internal/recovery"
+	"latch/internal/storage"
 )
 
 func must(t *testing.T, err error) {
@@ -55,7 +55,7 @@ func fixture(t *testing.T, dir string) Command {
 	must(t, err)
 	must(t, os.WriteFile(script, []byte(`#!/bin/sh
 set -eu
-test -z "${BAXTER_PASSPHRASE:-}${AWS_SECRET_ACCESS_KEY:-}"
+test -z "${LATCH_PASSPHRASE:-}${AWS_SECRET_ACCESS_KEY:-}"
 test "$1" = 'prefix ; $HOME'
 test "$3" = "--data"
 case "$2" in

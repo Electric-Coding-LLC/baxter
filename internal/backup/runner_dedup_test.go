@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"baxter/internal/config"
-	"baxter/internal/storage"
+	"latch/internal/config"
+	"latch/internal/storage"
 )
 
 type countingStore struct {

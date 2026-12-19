@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"baxter/internal/crypto"
-	"baxter/internal/storage"
+	"latch/internal/crypto"
+	"latch/internal/storage"
 )
 
 const remoteSnapshotManifestPrefix = "system/manifests/"

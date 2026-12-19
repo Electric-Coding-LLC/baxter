@@ -11,9 +11,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"baxter/internal/application"
-	"baxter/internal/config"
-	"baxter/internal/crypto"
+	"latch/internal/application"
+	"latch/internal/config"
+	"latch/internal/crypto"
 )
 
 type health struct {
@@ -76,7 +76,7 @@ func maintain(ctx context.Context, repo *application.Repository, a *config.Appli
 		}
 	}
 	if a.HeartbeatAccount != "" {
-		endpoint, err := crypto.PassphraseFromKeychain("baxter-heartbeat", a.HeartbeatAccount)
+		endpoint, err := crypto.PassphraseFromKeychain(a.HeartbeatService, a.HeartbeatAccount)
 		if err != nil {
 			return err
 		}

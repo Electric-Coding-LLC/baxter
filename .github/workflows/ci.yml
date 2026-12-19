@@ -51,6 +51,11 @@ jobs:
           set -euo pipefail
           mkdir "$RUNNER_TEMP/previous"
           git archive "${BASE_SHA:-HEAD^}" | tar -xf - -C "$RUNNER_TEMP/previous"
-          (cd "$RUNNER_TEMP/previous" && go build -o "$RUNNER_TEMP/before" ./cmd/baxter)
-          go build -o "$RUNNER_TEMP/after" ./cmd/baxter
+          (
+            cd "$RUNNER_TEMP/previous"
+            cli=./cmd/latch
+            if [[ ! -d "$cli" ]]; then cli=./cmd/baxter; fi
+            go build -o "$RUNNER_TEMP/before" "$cli"
+          )
+          go build -o "$RUNNER_TEMP/after" ./cmd/latch
           ./scripts/upgrade-preservation-smoke.sh --before "$RUNNER_TEMP/before" --after "$RUNNER_TEMP/after"

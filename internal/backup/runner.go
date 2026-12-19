@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"baxter/internal/config"
-	"baxter/internal/recovery"
-	"baxter/internal/storage"
+	"latch/internal/config"
+	"latch/internal/recovery"
+	"latch/internal/storage"
 )
 
 const defaultUploadMaxAttempts = 3

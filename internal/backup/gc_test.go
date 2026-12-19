@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"baxter/internal/storage"
+	"latch/internal/storage"
 )
 
 func TestGarbageCollectObjectsDryRunAndDelete(t *testing.T) {

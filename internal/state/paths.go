@@ -8,14 +8,21 @@ import (
 	"testing"
 )
 
-const AppName = "baxter"
+const AppName = "latch"
+
+func override(key string) string {
+	if value := strings.TrimSpace(os.Getenv("LATCH_" + key)); value != "" {
+		return value
+	}
+	return strings.TrimSpace(os.Getenv("BAXTER_" + key))
+}
 
 func AppDir() (string, error) {
-	if dir := strings.TrimSpace(os.Getenv("BAXTER_APP_SUPPORT_DIR")); dir != "" {
+	if dir := override("APP_SUPPORT_DIR"); dir != "" {
 		return dir, nil
 	}
-	if home := strings.TrimSpace(os.Getenv("BAXTER_HOME_DIR")); home != "" {
-		return filepath.Join(home, "Library", "Application Support", AppName), nil
+	if home := override("HOME_DIR"); home != "" {
+		return stateDirectory(filepath.Join(home, "Library", "Application Support"))
 	}
 
 	dir, err := os.UserConfigDir()
@@ -30,7 +37,24 @@ func AppDir() (string, error) {
 	if err := rejectRealAppDirUnderTest(appDir); err != nil {
 		return "", err
 	}
-	return appDir, nil
+	return stateDirectory(dir)
+}
+
+// Never split an existing backup history across two state directories.
+func stateDirectory(parent string) (string, error) {
+	current := filepath.Join(parent, AppName)
+	legacy := filepath.Join(parent, "baxter")
+	if _, err := os.Lstat(legacy); os.IsNotExist(err) {
+		return current, nil
+	} else if err != nil {
+		return "", err
+	}
+	if _, err := os.Lstat(current); os.IsNotExist(err) {
+		return legacy, nil
+	} else if err != nil {
+		return "", err
+	}
+	return "", fmt.Errorf("both %s and %s exist; set LATCH_APP_SUPPORT_DIR to select the state directory", current, legacy)
 }
 
 // rejectRealAppDirUnderTest stops a test binary from resolving the app
@@ -59,7 +83,7 @@ func pathWithin(path, parent string) bool {
 }
 
 func ConfigPath() (string, error) {
-	if path := strings.TrimSpace(os.Getenv("BAXTER_CONFIG_PATH")); path != "" {
+	if path := override("CONFIG_PATH"); path != "" {
 		return path, nil
 	}
 

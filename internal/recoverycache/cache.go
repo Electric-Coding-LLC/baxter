@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"baxter/internal/backup"
-	"baxter/internal/config"
-	"baxter/internal/crypto"
-	"baxter/internal/recovery"
-	"baxter/internal/state"
-	"baxter/internal/storage"
+	"latch/internal/backup"
+	"latch/internal/config"
+	"latch/internal/crypto"
+	"latch/internal/recovery"
+	"latch/internal/state"
+	"latch/internal/storage"
 )
 
 type PassphraseResolver func() (string, error)
@@ -386,7 +386,7 @@ func writeRecoveryCache(manifests map[string]*backup.Manifest, latestSnapshotID 
 			return listErr
 		}
 		if len(entries) > 0 || fileExists(manifestPath) {
-			return fmt.Errorf("local history uses a different recovery salt; use a separate Baxter state directory")
+			return fmt.Errorf("local history uses a different recovery salt; use a separate Latch state directory")
 		}
 	}
 

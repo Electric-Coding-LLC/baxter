@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"baxter/internal/recovery"
-	"baxter/internal/storage"
+	"latch/internal/recovery"
+	"latch/internal/storage"
 )
 
 type GCOptions struct {

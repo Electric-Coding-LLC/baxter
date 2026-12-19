@@ -4,7 +4,7 @@ import (
 	"crypto/rand"
 	"testing"
 
-	"baxter/internal/crypto"
+	"latch/internal/crypto"
 )
 
 type discardStore struct{}
@@ -52,7 +52,7 @@ func BenchmarkUploadPipelineCompressionImpact(b *testing.B) {
 }
 
 func compressiblePayload(size int) []byte {
-	pattern := []byte("baxter-compressible-data-")
+	pattern := []byte("latch-compressible-data-")
 	data := make([]byte, size)
 	for i := 0; i < size; i += len(pattern) {
 		n := copy(data[i:], pattern)

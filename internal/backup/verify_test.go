@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"baxter/internal/crypto"
-	"baxter/internal/storage"
+	"latch/internal/crypto"
+	"latch/internal/storage"
 )
 
 func TestVerifyManifestEntriesSuccess(t *testing.T) {

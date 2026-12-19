@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"baxter/internal/storage"
+	"latch/internal/storage"
 )
 
 type ResolveKeySetOptions struct {

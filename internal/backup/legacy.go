@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os"
 
-	"baxter/internal/crypto"
-	"baxter/internal/recovery"
-	"baxter/internal/storage"
+	"latch/internal/crypto"
+	"latch/internal/recovery"
+	"latch/internal/storage"
 )
 
 // BackupKeys resolves the existing master key before looking at local state.

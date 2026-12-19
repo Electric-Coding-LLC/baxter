@@ -8,13 +8,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"baxter/internal/backup"
-	"baxter/internal/config"
-	"baxter/internal/crypto"
-	"baxter/internal/recovery"
-	"baxter/internal/recoverycache"
-	"baxter/internal/state"
-	"baxter/internal/storage"
+	"latch/internal/backup"
+	"latch/internal/config"
+	"latch/internal/crypto"
+	"latch/internal/recovery"
+	"latch/internal/recoverycache"
+	"latch/internal/state"
+	"latch/internal/storage"
 )
 
 func filterManifestEntriesByPrefix(entries []backup.ManifestEntry, prefix string) []backup.ManifestEntry {
@@ -142,6 +142,9 @@ func encryptionKeys(cfg *config.Config) (encryptionKeySet, error) {
 
 func encryptionPassphrase(cfg *config.Config) (string, error) {
 	passphrase := os.Getenv(passphraseEnv)
+	if passphrase == "" {
+		passphrase = os.Getenv("BAXTER_PASSPHRASE")
+	}
 	if passphrase != "" {
 		return passphrase, nil
 	}

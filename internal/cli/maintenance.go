@@ -3,10 +3,10 @@ package cli
 import (
 	"fmt"
 
-	"baxter/internal/backup"
-	"baxter/internal/config"
-	"baxter/internal/recovery"
-	"baxter/internal/state"
+	"latch/internal/backup"
+	"latch/internal/config"
+	"latch/internal/recovery"
+	"latch/internal/state"
 )
 
 func runGC(cfg *config.Config, opts gcOptions) error {

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"baxter/internal/storage"
+	"latch/internal/storage"
 )
 
 func TestMissingMetadataTreatsSaltOnlyStateAsFresh(t *testing.T) {

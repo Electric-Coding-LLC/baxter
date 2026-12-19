@@ -23,7 +23,7 @@ func parseRestoreArgs(args []string) (restoreOptions, string, error) {
 
 	rest := restoreFS.Args()
 	if len(rest) != 1 {
-		return restoreOptions{}, "", errors.New("usage: baxter restore [--dry-run] [--verify-only] [--to dir] [--overwrite] [--snapshot latest|id|RFC3339] <path>")
+		return restoreOptions{}, "", errors.New("usage: latch restore [--dry-run] [--verify-only] [--to dir] [--overwrite] [--snapshot latest|id|RFC3339] <path>")
 	}
 	if opts.DryRun && opts.VerifyOnly {
 		return restoreOptions{}, "", errors.New("restore --dry-run and --verify-only cannot be used together")
@@ -44,7 +44,7 @@ func parseRestoreListArgs(args []string) (restoreListOptions, error) {
 		return restoreListOptions{}, err
 	}
 	if len(listFS.Args()) != 0 {
-		return restoreListOptions{}, errors.New("usage: baxter restore list [--snapshot latest|id|RFC3339] [--prefix path] [--contains text]")
+		return restoreListOptions{}, errors.New("usage: latch restore list [--snapshot latest|id|RFC3339] [--prefix path] [--contains text]")
 	}
 	return opts, nil
 }
@@ -60,7 +60,7 @@ func parseSnapshotListArgs(args []string) (snapshotListOptions, error) {
 		return snapshotListOptions{}, err
 	}
 	if len(listFS.Args()) != 0 {
-		return snapshotListOptions{}, errors.New("usage: baxter snapshot list [--limit n]")
+		return snapshotListOptions{}, errors.New("usage: latch snapshot list [--limit n]")
 	}
 	if opts.Limit < 0 {
 		return snapshotListOptions{}, errors.New("limit must be >= 0")
@@ -79,7 +79,7 @@ func parseGCArgs(args []string) (gcOptions, error) {
 		return gcOptions{}, err
 	}
 	if len(gcFS.Args()) != 0 {
-		return gcOptions{}, errors.New("usage: baxter gc [--dry-run]")
+		return gcOptions{}, errors.New("usage: latch gc [--dry-run]")
 	}
 	return opts, nil
 }
@@ -98,7 +98,7 @@ func parseVerifyArgs(args []string) (verifyOptions, error) {
 		return verifyOptions{}, err
 	}
 	if len(verifyFS.Args()) != 0 {
-		return verifyOptions{}, errors.New("usage: baxter verify [--snapshot latest|id|RFC3339] [--prefix path] [--limit n] [--sample n]")
+		return verifyOptions{}, errors.New("usage: latch verify [--snapshot latest|id|RFC3339] [--prefix path] [--limit n] [--sample n]")
 	}
 	if opts.Limit < 0 {
 		return verifyOptions{}, errors.New("limit must be >= 0")
@@ -123,7 +123,7 @@ func parseRestoreDrillArgs(args []string) (restoreDrillOptions, error) {
 		return restoreDrillOptions{}, err
 	}
 	if len(drillFS.Args()) != 0 {
-		return restoreDrillOptions{}, errors.New("usage: baxter restore-drill [--snapshot latest|id|RFC3339] [--prefix path] [--sample n] [--limit n]")
+		return restoreDrillOptions{}, errors.New("usage: latch restore-drill [--snapshot latest|id|RFC3339] [--prefix path] [--sample n] [--limit n]")
 	}
 	if opts.Limit < 0 {
 		return restoreDrillOptions{}, errors.New("limit must be >= 0")

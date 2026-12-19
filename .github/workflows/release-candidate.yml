@@ -24,6 +24,6 @@ jobs:
           ./scripts/release.sh "$VERSION"
       - uses: actions/upload-artifact@v7
         with:
-          name: baxter-candidate
+          name: latch-candidate
           path: dist/${{ inputs.version }}/*
           if-no-files-found: error

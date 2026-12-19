@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"baxter/internal/cli"
+	"latch/internal/cli"
 )
 
 func main() {
