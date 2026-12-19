@@ -2,8 +2,8 @@
 - 
 
 ## Testing
-- Not run (not requested)
-- go test ./...
+- Revision checked and result of `./scripts/check.sh` on macOS
+- Linux result if applicable, and any skipped checks
 
 ## Checklist
 - Scope limited to this PR

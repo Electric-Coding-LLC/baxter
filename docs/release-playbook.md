@@ -1,6 +1,6 @@
 # CLI releases
 
-Run the checks in the [project guide](../AGENTS.md) before release. Confirm a fresh restore from a disposable repository and compatibility with a previous CLI using `scripts/upgrade-preservation-smoke.sh --before OLD --after NEW`.
+Run `./scripts/check.sh` locally on macOS before release. See [local checks](../CONTRIBUTING.md#local-checks). Confirm a fresh restore from a disposable repository and compatibility with a previous CLI using `scripts/upgrade-preservation-smoke.sh --before OLD --after NEW`.
 
 Build locally with `./scripts/release.sh vX.Y.Z-rcN` using a new version directory. The Release Candidate workflow builds the same files without publication. A requested release uses a `vX.Y.Z` tag. Verify the Release workflow and the published artifacts.
 

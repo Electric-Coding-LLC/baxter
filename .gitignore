@@ -5,3 +5,4 @@
 *.xcuserstate
 *.xcodeproj/project.xcworkspace/xcuserdata/
 *.xcworkspace/xcuserdata/
+/.latch/checks/

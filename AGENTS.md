@@ -4,7 +4,7 @@ Latch is a Go CLI for encrypted application recovery on macOS. A per-user launch
 
 ## Checks
 
-Run `go test ./...`, `go test -race ./...`, `go vet ./...` and `govulncheck ./...`. On macOS run `./scripts/smoke-launchd.sh` using only its isolated job.
+Run `./scripts/check.sh` locally on macOS before pushing. Use only the isolated launchd smoke job. For Linux changes also run `./scripts/check.sh --linux` on the committed revision. Report the revision, results, skipped checks and local log path in the handoff.
 
 ## Architecture
 
@@ -21,10 +21,6 @@ Never use live workspaces, accounts, secrets or real backups in tests. Review fa
 - Keep files around 500 lines when possible; split one that grows beyond that unless there is a strong reason not to.
 - Small, focused commits with imperative messages (e.g., "Add config parsing").
 - PR squash merge unless preserving individual commit history.
-
-## CI
-
-The Go suite, isolated macOS launchd check and before/after legacy CLI smoke test run on pull requests and main.
 
 ## Key Scripts
 

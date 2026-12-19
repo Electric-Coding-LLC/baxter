@@ -43,4 +43,4 @@ This version retires the menu bar app, background daemon and HTTP interface. Bui
 
 ## Development
 
-Use synthetic data. Run `go test ./...`, `go test -race ./...`, `go vet ./...`, `govulncheck ./...` and on macOS `./scripts/smoke-launchd.sh`. See the [release playbook](docs/release-playbook.md).
+Run `./scripts/check.sh` locally on macOS before pushing. Use synthetic data. The [contributing guide](CONTRIBUTING.md) covers setup, Linux checks and upgrade testing. GitHub Actions handles [release builds](docs/release-playbook.md) only.
