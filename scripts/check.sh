@@ -42,7 +42,7 @@ if $linux; then
   git archive --prefix=current/ "$head" | tar -xf - -C "$scratch"
   version="$(awk '/^toolchain go/ {sub(/^go/, "", $2); print $2}' "$scratch/current/go.mod")"
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-  COPYFILE_DISABLE=1 tar -cf - -C "$scratch" previous current |
+  COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$scratch" previous current |
     docker run --rm -i -w /check "golang:$version" bash -ec '
       tar -xf -
       cd current
