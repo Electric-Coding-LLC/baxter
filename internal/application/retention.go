@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"baxter/internal/backup"
-	"baxter/internal/recovery"
+	"latch/internal/backup"
+	"latch/internal/recovery"
 )
 
 func snapshotIDs(keys []string) ([]string, error) {

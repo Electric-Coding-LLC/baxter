@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"baxter/internal/config"
-	"baxter/internal/storage"
+	"latch/internal/config"
+	"latch/internal/storage"
 )
 
 var testKDFSalt = []byte("0123456789abcdef")
@@ -530,7 +530,7 @@ func TestRunStoresVersionedCompressedPayload(t *testing.T) {
 	key := []byte("01234567890123456789012345678901")
 
 	filePath := filepath.Join(root, "compressible.txt")
-	content := []byte("baxter-compressible-content-baxter-compressible-content-baxter-compressible-content")
+	content := []byte("latch-compressible-content-latch-compressible-content-latch-compressible-content")
 	repeated := make([]byte, 0, len(content)*4096)
 	for i := 0; i < 4096; i++ {
 		repeated = append(repeated, content...)

@@ -2,9 +2,9 @@
 # Exercise the installed plist without any real account, application or storage.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-scratch="$(mktemp -d "${TMPDIR:-/tmp}/baxter-smoke.XXXXXXXX")"
-export BAXTER_HOME_DIR="$scratch"
-export BAXTER_LAUNCHD_LABEL="com.electriccoding.baxter.recovery.test$$"
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/latch-smoke.XXXXXXXX")"
+export LATCH_HOME_DIR="$scratch"
+export LATCH_LAUNCHD_LABEL="com.electriccoding.latch.recovery.test$$"
 cleanup() {
   ./scripts/uninstall-launchd.sh
   rm -rf "$scratch"

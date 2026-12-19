@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"os"
 
-	"baxter/internal/backup"
-	"baxter/internal/config"
-	"baxter/internal/recovery"
-	"baxter/internal/state"
+	"latch/internal/backup"
+	"latch/internal/config"
+	"latch/internal/recovery"
+	"latch/internal/state"
 )
 
 func runBackup(cfg *config.Config) error {

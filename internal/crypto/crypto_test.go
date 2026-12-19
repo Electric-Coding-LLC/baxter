@@ -79,7 +79,7 @@ func TestDecryptSupportsV2Payloads(t *testing.T) {
 
 func TestEncryptUsesGzipWhenBeneficial(t *testing.T) {
 	key := KeyFromPassphrase("secret-passphrase")
-	plain := bytes.Repeat([]byte("baxter-baxter-baxter-"), 16*1024)
+	plain := bytes.Repeat([]byte("latch-latch-latch-"), 16*1024)
 
 	payload, err := EncryptBytes(key, plain)
 	if err != nil {
@@ -100,7 +100,7 @@ func TestEncryptUsesGzipWhenBeneficial(t *testing.T) {
 
 func TestEncryptFallsBackToNoCompressionWhenNotBeneficial(t *testing.T) {
 	key := KeyFromPassphrase("secret-passphrase")
-	raw := bytes.Repeat([]byte("baxter-compression-check-"), 128)
+	raw := bytes.Repeat([]byte("latch-compression-check-"), 128)
 	alreadyCompressed, err := gzipCompress(raw)
 	if err != nil {
 		t.Fatalf("compress fixture failed: %v", err)
@@ -125,7 +125,7 @@ func TestEncryptFallsBackToNoCompressionWhenNotBeneficial(t *testing.T) {
 
 func TestEncryptSkipsCompressionForSmallPayloads(t *testing.T) {
 	key := KeyFromPassphrase("secret-passphrase")
-	plain := bytes.Repeat([]byte("baxter-small-file-"), 1024)
+	plain := bytes.Repeat([]byte("latch-small-file-"), 1024)
 
 	payload, err := EncryptBytes(key, plain)
 	if err != nil {

@@ -6,11 +6,11 @@ import (
 	"path/filepath"
 	"time"
 
-	"baxter/internal/backup"
-	"baxter/internal/config"
-	"baxter/internal/crypto"
-	"baxter/internal/state"
-	"baxter/internal/storage"
+	"latch/internal/backup"
+	"latch/internal/config"
+	"latch/internal/crypto"
+	"latch/internal/state"
+	"latch/internal/storage"
 )
 
 func restorePath(cfg *config.Config, requestedPath string, opts restoreOptions) error {

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	appconfig "baxter/internal/config"
+	appconfig "latch/internal/config"
 
 	"github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -172,12 +172,12 @@ func TestNormalizePrefix(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "empty", input: "", want: ""},
-		{name: "adds trailing slash", input: "baxter", want: "baxter/"},
-		{name: "normalizes slashes", input: "baxter\\nested", want: "baxter/nested/"},
-		{name: "collapses duplicate separators", input: "baxter//nested///", want: "baxter/nested/"},
-		{name: "rejects absolute", input: "/baxter", wantErr: true},
-		{name: "rejects parent traversal", input: "../baxter", wantErr: true},
-		{name: "rejects nested traversal", input: "safe/../baxter", wantErr: true},
+		{name: "adds trailing slash", input: "latch", want: "latch/"},
+		{name: "normalizes slashes", input: "latch\\nested", want: "latch/nested/"},
+		{name: "collapses duplicate separators", input: "latch//nested///", want: "latch/nested/"},
+		{name: "rejects absolute", input: "/latch", wantErr: true},
+		{name: "rejects parent traversal", input: "../latch", wantErr: true},
+		{name: "rejects nested traversal", input: "safe/../latch", wantErr: true},
 	}
 
 	for _, tt := range tests {
@@ -200,13 +200,13 @@ func TestNormalizePrefix(t *testing.T) {
 }
 
 func TestS3PrefixedKeyValidation(t *testing.T) {
-	c := &S3Client{prefix: "baxter/"}
+	c := &S3Client{prefix: "latch/"}
 
 	key, err := c.prefixedKey("folder/file")
 	if err != nil {
 		t.Fatalf("valid key rejected: %v", err)
 	}
-	if key != "baxter/folder/file" {
+	if key != "latch/folder/file" {
 		t.Fatalf("prefixed key mismatch: got %q", key)
 	}
 
@@ -223,7 +223,7 @@ func TestS3PutObjectSuccess(t *testing.T) {
 	c := &S3Client{
 		uploader: uploader,
 		bucket:   "bucket",
-		prefix:   "baxter/",
+		prefix:   "latch/",
 	}
 
 	if err := c.PutObject("folder/file", []byte("payload")); err != nil {
@@ -235,7 +235,7 @@ func TestS3PutObjectSuccess(t *testing.T) {
 	if got := *uploader.lastInput.Bucket; got != "bucket" {
 		t.Fatalf("bucket mismatch: got %q", got)
 	}
-	if got := *uploader.lastInput.Key; got != "baxter/folder/file" {
+	if got := *uploader.lastInput.Key; got != "latch/folder/file" {
 		t.Fatalf("key mismatch: got %q", got)
 	}
 	if got := *uploader.lastInput.ContentLength; got != int64(len("payload")) {
@@ -254,7 +254,7 @@ func TestS3PutObjectSuccess(t *testing.T) {
 func TestS3PutObjectErrors(t *testing.T) {
 	c := &S3Client{
 		bucket: "bucket",
-		prefix: "baxter/",
+		prefix: "latch/",
 	}
 	if err := c.PutObject("key", []byte("x")); err == nil || !strings.Contains(err.Error(), "s3 uploader is not configured") {
 		t.Fatalf("expected missing uploader error, got: %v", err)
@@ -284,7 +284,7 @@ func TestS3PutObjectRetriesTransientErrors(t *testing.T) {
 	c := &S3Client{
 		uploader:             uploader,
 		bucket:               "bucket",
-		prefix:               "baxter/",
+		prefix:               "latch/",
 		operationMaxAttempts: 3,
 		retryBaseDelay:       time.Millisecond,
 		retryMaxDelay:        time.Millisecond,
@@ -306,7 +306,7 @@ func TestS3PutObjectFailsFastForNonRetryableErrors(t *testing.T) {
 	c := &S3Client{
 		uploader:             uploader,
 		bucket:               "bucket",
-		prefix:               "baxter/",
+		prefix:               "latch/",
 		operationMaxAttempts: 5,
 		sleepFn:              func(time.Duration) {},
 	}
@@ -323,10 +323,10 @@ func TestS3PutObjectFailsFastForNonRetryableErrors(t *testing.T) {
 func TestS3GetObjectSuccess(t *testing.T) {
 	c := &S3Client{
 		bucket: "bucket",
-		prefix: "baxter/",
+		prefix: "latch/",
 		api: &fakeS3API{
 			getFn: func(_ context.Context, input *s3.GetObjectInput, _ ...func(*s3.Options)) (*s3.GetObjectOutput, error) {
-				if got := *input.Key; got != "baxter/key" {
+				if got := *input.Key; got != "latch/key" {
 					t.Fatalf("expected prefixed key, got %q", got)
 				}
 				return &s3.GetObjectOutput{
@@ -348,7 +348,7 @@ func TestS3GetObjectSuccess(t *testing.T) {
 func TestS3GetObjectErrors(t *testing.T) {
 	c := &S3Client{
 		bucket: "bucket",
-		prefix: "baxter/",
+		prefix: "latch/",
 	}
 	if _, err := c.GetObject("key"); err == nil || !strings.Contains(err.Error(), "s3 api client is not configured") {
 		t.Fatalf("expected missing api client error, got: %v", err)
@@ -377,7 +377,7 @@ func TestS3GetObjectRetriesTransientErrors(t *testing.T) {
 	attempts := 0
 	c := &S3Client{
 		bucket:               "bucket",
-		prefix:               "baxter/",
+		prefix:               "latch/",
 		operationMaxAttempts: 3,
 		retryBaseDelay:       time.Millisecond,
 		retryMaxDelay:        time.Millisecond,
@@ -408,7 +408,7 @@ func TestS3GetObjectRetriesTransientErrors(t *testing.T) {
 func TestS3GetObjectClassifiesNotFoundAndTransient(t *testing.T) {
 	c := &S3Client{
 		bucket:               "bucket",
-		prefix:               "baxter/",
+		prefix:               "latch/",
 		operationMaxAttempts: 2,
 		sleepFn:              func(time.Duration) {},
 		api: &fakeS3API{
@@ -443,7 +443,7 @@ func TestS3GetObjectClassifiesNotFoundAndTransient(t *testing.T) {
 func TestS3DeleteObjectSuccessAndErrors(t *testing.T) {
 	c := &S3Client{
 		bucket: "bucket",
-		prefix: "baxter/",
+		prefix: "latch/",
 	}
 	if err := c.DeleteObject("key"); err == nil || !strings.Contains(err.Error(), "s3 api client is not configured") {
 		t.Fatalf("expected missing api error, got: %v", err)
@@ -451,7 +451,7 @@ func TestS3DeleteObjectSuccessAndErrors(t *testing.T) {
 
 	c.api = &fakeS3API{
 		deleteFn: func(_ context.Context, input *s3.DeleteObjectInput, _ ...func(*s3.Options)) (*s3.DeleteObjectOutput, error) {
-			if got := *input.Key; got != "baxter/path/item" {
+			if got := *input.Key; got != "latch/path/item" {
 				t.Fatalf("delete key mismatch: got %q", got)
 			}
 			return &s3.DeleteObjectOutput{}, nil
@@ -478,7 +478,7 @@ func TestS3DeleteObjectSuccessAndErrors(t *testing.T) {
 func TestS3DeleteObjectTimeout(t *testing.T) {
 	c := &S3Client{
 		bucket:        "bucket",
-		prefix:        "baxter/",
+		prefix:        "latch/",
 		deleteTimeout: 20 * time.Millisecond,
 		api: &fakeS3API{
 			deleteFn: func(ctx context.Context, _ *s3.DeleteObjectInput, _ ...func(*s3.Options)) (*s3.DeleteObjectOutput, error) {
@@ -504,17 +504,17 @@ func TestS3ListKeysSuccess(t *testing.T) {
 				page: &s3.ListObjectsV2Output{
 					Contents: []types.Object{
 						{Key: nil},
-						{Key: strPtr("baxter/")},
+						{Key: strPtr("latch/")},
 						{Key: strPtr("other/file")},
-						{Key: strPtr("baxter/z-last")},
+						{Key: strPtr("latch/z-last")},
 					},
 				},
 			},
 			{
 				page: &s3.ListObjectsV2Output{
 					Contents: []types.Object{
-						{Key: strPtr("baxter/a-first")},
-						{Key: strPtr("baxter/nested\\item")},
+						{Key: strPtr("latch/a-first")},
+						{Key: strPtr("latch/nested\\item")},
 					},
 				},
 			},
@@ -524,7 +524,7 @@ func TestS3ListKeysSuccess(t *testing.T) {
 	var capturedInput *s3.ListObjectsV2Input
 	c := &S3Client{
 		bucket: "bucket",
-		prefix: "baxter/",
+		prefix: "latch/",
 		api: &fakeS3API{listFn: func(_ context.Context, _ *s3.ListObjectsV2Input, _ ...func(*s3.Options)) (*s3.ListObjectsV2Output, error) {
 			return nil, nil
 		}},
@@ -548,7 +548,7 @@ func TestS3ListKeysSuccess(t *testing.T) {
 	if got := *capturedInput.Bucket; got != "bucket" {
 		t.Fatalf("bucket mismatch: got %q", got)
 	}
-	if capturedInput.Prefix == nil || *capturedInput.Prefix != "baxter/" {
+	if capturedInput.Prefix == nil || *capturedInput.Prefix != "latch/" {
 		t.Fatalf("prefix mismatch: got %#v", capturedInput.Prefix)
 	}
 }
@@ -559,9 +559,9 @@ func TestS3ListKeysWithPrefixSuccess(t *testing.T) {
 			{
 				page: &s3.ListObjectsV2Output{
 					Contents: []types.Object{
-						{Key: strPtr("baxter/system/manifests/a.json.enc")},
-						{Key: strPtr("baxter/system/manifests/b.json.enc")},
-						{Key: strPtr("baxter/sha256/file.enc")},
+						{Key: strPtr("latch/system/manifests/a.json.enc")},
+						{Key: strPtr("latch/system/manifests/b.json.enc")},
+						{Key: strPtr("latch/sha256/file.enc")},
 					},
 				},
 			},
@@ -571,7 +571,7 @@ func TestS3ListKeysWithPrefixSuccess(t *testing.T) {
 	var capturedInput *s3.ListObjectsV2Input
 	c := &S3Client{
 		bucket: "bucket",
-		prefix: "baxter/",
+		prefix: "latch/",
 		api:    &fakeS3API{},
 		newListObjectsV2Paginator: func(_ s3.ListObjectsV2APIClient, input *s3.ListObjectsV2Input) listObjectsV2Paginator {
 			capturedInput = input
@@ -591,7 +591,7 @@ func TestS3ListKeysWithPrefixSuccess(t *testing.T) {
 	if !reflect.DeepEqual(keys, want) {
 		t.Fatalf("keys mismatch: got %v want %v", keys, want)
 	}
-	if capturedInput == nil || capturedInput.Prefix == nil || *capturedInput.Prefix != "baxter/system/manifests/" {
+	if capturedInput == nil || capturedInput.Prefix == nil || *capturedInput.Prefix != "latch/system/manifests/" {
 		t.Fatalf("prefix mismatch: got %#v", capturedInput)
 	}
 }
@@ -599,7 +599,7 @@ func TestS3ListKeysWithPrefixSuccess(t *testing.T) {
 func TestS3ListKeysErrors(t *testing.T) {
 	c := &S3Client{
 		bucket: "bucket",
-		prefix: "baxter/",
+		prefix: "latch/",
 	}
 	if _, err := c.ListKeys(); err == nil || !strings.Contains(err.Error(), "s3 api client is not configured") {
 		t.Fatalf("expected missing api client error, got: %v", err)
@@ -628,7 +628,7 @@ func TestS3ListKeysErrors(t *testing.T) {
 func TestS3ListKeysTimeout(t *testing.T) {
 	c := &S3Client{
 		bucket:          "bucket",
-		prefix:          "baxter/",
+		prefix:          "latch/",
 		listPageTimeout: 20 * time.Millisecond,
 		api:             &fakeS3API{},
 		newListObjectsV2Paginator: func(_ s3.ListObjectsV2APIClient, _ *s3.ListObjectsV2Input) listObjectsV2Paginator {

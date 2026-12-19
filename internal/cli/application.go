@@ -11,14 +11,14 @@ import (
 	"syscall"
 	"time"
 
-	"baxter/internal/application"
-	"baxter/internal/config"
-	"baxter/internal/recovery"
-	"baxter/internal/state"
-	"baxter/internal/storage"
+	"latch/internal/application"
+	"latch/internal/config"
+	"latch/internal/recovery"
+	"latch/internal/state"
+	"latch/internal/storage"
 )
 
-const appUsage = "usage: baxter app preflight | run | scheduled | status | list | verify [--snapshot ID] | drill [--snapshot ID] | key-copy --to NEW_FILE | recover --to NEW_DIR [--snapshot ID] [--key-copy FILE] [--workspace] | prune [--apply]"
+const appUsage = "usage: latch app preflight | run | scheduled | status | list | verify [--snapshot ID] | drill [--snapshot ID] | key-copy --to NEW_FILE | recover --to NEW_DIR [--snapshot ID] [--key-copy FILE] [--workspace] | prune [--apply]"
 
 func runApplication(cfg *config.Config, args []string) error {
 	if cfg.Application == nil {

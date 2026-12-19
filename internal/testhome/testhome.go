@@ -1,5 +1,5 @@
 // Package testhome gives a test process a private home directory so tests
-// can never read or write the real Baxter state of the machine running them.
+// can never read or write the real Latch state of the machine running them.
 package testhome
 
 import (
@@ -14,12 +14,15 @@ import (
 // may narrow it further with t.Setenv.
 func Main(m *testing.M) {
 	keepGoCaches()
-	homeDir, err := os.MkdirTemp("", "baxter-tests-")
+	homeDir, err := os.MkdirTemp("", "latch-tests-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	for _, name := range []string{"BAXTER_APP_SUPPORT_DIR", "BAXTER_HOME_DIR", "BAXTER_CONFIG_PATH"} {
+	for _, name := range []string{
+		"LATCH_APP_SUPPORT_DIR", "LATCH_HOME_DIR", "LATCH_CONFIG_PATH", "LATCH_PASSPHRASE",
+		"BAXTER_APP_SUPPORT_DIR", "BAXTER_HOME_DIR", "BAXTER_CONFIG_PATH", "BAXTER_PASSPHRASE",
+	} {
 		if err := os.Unsetenv(name); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)

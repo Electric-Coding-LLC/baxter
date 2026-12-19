@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"baxter/internal/storage"
+	"latch/internal/storage"
 )
 
 func TestRejectInvalidExports(t *testing.T) {
@@ -51,7 +51,7 @@ func TestRejectInvalidExports(t *testing.T) {
 }
 
 func TestCommandRoundTrip(t *testing.T) {
-	t.Setenv("BAXTER_PASSPHRASE", "not-for-exporter")
+	t.Setenv("LATCH_PASSPHRASE", "not-for-exporter")
 	t.Setenv("AWS_SECRET_ACCESS_KEY", "not-for-exporter")
 	dir := seed(t)
 	r, err := Open(storage.NewLocalClient(t.TempDir()), "test", "key", true)

@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"baxter/internal/backup"
-	"baxter/internal/config"
-	"baxter/internal/crypto"
-	"baxter/internal/recovery"
-	"baxter/internal/state"
-	"baxter/internal/storage"
+	"latch/internal/backup"
+	"latch/internal/config"
+	"latch/internal/crypto"
+	"latch/internal/recovery"
+	"latch/internal/state"
+	"latch/internal/storage"
 )
 
 func TestRunRequiresCommand(t *testing.T) {
@@ -23,7 +23,7 @@ func TestRunRequiresCommand(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected usage error for missing command")
 	}
-	if !strings.Contains(err.Error(), "usage: baxter") {
+	if !strings.Contains(err.Error(), "usage: latch") {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
@@ -36,7 +36,7 @@ func TestRunRejectsUnknownCommands(t *testing.T) {
 		args []string
 		want string
 	}{
-		{name: "unknown top-level", args: []string{"nope"}, want: "usage: baxter"},
+		{name: "unknown top-level", args: []string{"nope"}, want: "usage: latch"},
 		{name: "missing backup subcommand", args: []string{"backup"}, want: "missing backup subcommand"},
 		{name: "unknown backup subcommand", args: []string{"backup", "nope"}, want: "unknown backup subcommand"},
 		{name: "missing recovery subcommand", args: []string{"recovery"}, want: "missing recovery subcommand"},

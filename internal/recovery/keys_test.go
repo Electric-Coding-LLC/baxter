@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"baxter/internal/crypto"
+	"latch/internal/crypto"
 )
 
 func TestKeySetFromMetadataUsesWrappedMasterKey(t *testing.T) {

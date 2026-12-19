@@ -72,7 +72,7 @@ func (c Command) run(ctx context.Context, action, source, dest string) (inventor
 	if err := c.check(); err != nil {
 		return result, err
 	}
-	dir, err := os.MkdirTemp("", "baxter-command-")
+	dir, err := os.MkdirTemp("", "latch-command-")
 	if err != nil {
 		return result, err
 	}

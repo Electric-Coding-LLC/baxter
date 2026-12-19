@@ -15,6 +15,7 @@ type ApplicationConfig struct {
 	SnapshotCommand  []string `toml:"snapshot_command"`
 	LocalRepository  string   `toml:"local_repository"`
 	RemoteSnapshots  int      `toml:"remote_snapshots"`
+	HeartbeatService string   `toml:"heartbeat_service"`
 	HeartbeatAccount string   `toml:"heartbeat_account"`
 }
 
@@ -61,6 +62,8 @@ type VerifyConfig struct {
 	Sample     int    `toml:"sample"`
 }
 
+// Keep implicit storage and credential names stable for existing TOML files.
+// New templates specify Latch names explicitly.
 func DefaultConfig() *Config {
 	return &Config{
 		BackupRoots:  []string{},
@@ -127,6 +130,9 @@ func Load(path string) (*Config, error) {
 }
 
 func (c *Config) ApplyDefaults() {
+	if c.Application != nil && c.Application.HeartbeatService == "" {
+		c.Application.HeartbeatService = "baxter-heartbeat"
+	}
 	if len(c.BackupRoots) == 0 {
 		c.BackupRoots = []string{}
 	}
@@ -234,7 +240,7 @@ func (c *Config) Validate() error {
 		if a.RemoteSnapshots < 0 || a.RemoteSnapshots == 1 {
 			return errors.New("remote_snapshots must be zero (disabled) or at least two")
 		}
-		if c.S3.Bucket != "" && (strings.Trim(c.S3.Prefix, "/") == "" || strings.Trim(c.S3.Prefix, "/") == "baxter") {
+		if prefix := strings.Trim(c.S3.Prefix, "/"); c.S3.Bucket != "" && (prefix == "" || prefix == "baxter" || prefix == "latch") {
 			return errors.New("use a dedicated s3.prefix for application recovery")
 		}
 	}

@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"baxter/internal/backup"
-	"baxter/internal/config"
-	"baxter/internal/state"
+	"latch/internal/backup"
+	"latch/internal/config"
+	"latch/internal/state"
 )
 
 func TestRunGCDryRunAndDelete(t *testing.T) {

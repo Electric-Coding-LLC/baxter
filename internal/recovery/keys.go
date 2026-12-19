@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"fmt"
 
-	"baxter/internal/crypto"
+	"latch/internal/crypto"
 )
 
 type KeySet struct {

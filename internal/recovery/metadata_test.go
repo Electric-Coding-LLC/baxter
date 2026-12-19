@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"baxter/internal/crypto"
-	"baxter/internal/storage"
+	"latch/internal/crypto"
+	"latch/internal/storage"
 )
 
 func TestWriteReadMetadataRoundTrip(t *testing.T) {

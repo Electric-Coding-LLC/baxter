@@ -3,7 +3,7 @@ package recoverycache
 import (
 	"testing"
 
-	"baxter/internal/testhome"
+	"latch/internal/testhome"
 )
 
 func TestMain(m *testing.M) {

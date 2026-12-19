@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/upgrade-preservation-smoke.sh --before /path/to/baxter-before --after /path/to/baxter-after
+Usage: ./scripts/upgrade-preservation-smoke.sh --before /path/to/baxter-before --after /path/to/latch-after
 
 Runs a local upgrade smoke check that verifies config/state files do not drift across a binary replacement.
 EOF
@@ -48,7 +48,7 @@ if [ ! -x "$after_bin" ]; then
   exit 1
 fi
 
-run_root="$(mktemp -d "${TMPDIR:-/tmp}/baxter-upgrade-preserve.XXXXXX")"
+run_root="$(mktemp -d "${TMPDIR:-/tmp}/latch-upgrade-preserve.XXXXXX")"
 cleanup() {
   rm -rf "$run_root"
 }
@@ -59,6 +59,7 @@ xdg_config_home="$home_dir/.config"
 backup_root="$run_root/source"
 restore_target="$run_root/restore-target"
 
+# Seed the original directory even after both builds are Latch.
 if [ "$(uname -s)" = "Darwin" ]; then
   app_dir="$home_dir/Library/Application Support/baxter"
 else
@@ -68,6 +69,8 @@ bin_dir="$app_dir/bin"
 
 mkdir -p "$home_dir" "$app_dir" "$bin_dir" "$backup_root" "$restore_target"
 
+unset BAXTER_HOME_DIR BAXTER_APP_SUPPORT_DIR BAXTER_CONFIG_PATH
+unset LATCH_HOME_DIR LATCH_APP_SUPPORT_DIR LATCH_CONFIG_PATH LATCH_PASSPHRASE
 export HOME="$home_dir"
 export XDG_CONFIG_HOME="$xdg_config_home"
 export BAXTER_PASSPHRASE="upgrade-preservation-smoke-passphrase"
@@ -105,14 +108,14 @@ state_digest() {
 
 install_binary() {
   local source="$1"
-  install -m 0755 "$source" "$bin_dir/baxter"
+  install -m 0755 "$source" "$bin_dir/latch"
 }
 
 echo "== seed state using before binary =="
 install_binary "$before_bin"
-"$bin_dir/baxter" backup run
-"$bin_dir/baxter" backup status
-"$bin_dir/baxter" snapshot list --limit 1
+"$bin_dir/latch" backup run
+"$bin_dir/latch" backup status
+"$bin_dir/latch" snapshot list --limit 1
 
 if [ ! -f "$app_dir/manifest.json" ]; then
   echo "manifest was not created at $app_dir/manifest.json" >&2
@@ -132,11 +135,11 @@ after_digest="$run_root/after.digest"
 state_digest "$baseline_digest"
 
 echo "== upgrade to after binary and verify read paths =="
-cp "$bin_dir/baxter" "$bin_dir/baxter.prev"
+cp "$bin_dir/latch" "$bin_dir/latch.prev"
 install_binary "$after_bin"
-"$bin_dir/baxter" backup status
-"$bin_dir/baxter" snapshot list --limit 1
-"$bin_dir/baxter" restore --dry-run --to "$restore_target" "$seed_file"
+"$bin_dir/latch" backup status
+"$bin_dir/latch" snapshot list --limit 1
+"$bin_dir/latch" restore --verify-only --to "$restore_target" "$seed_file"
 
 state_digest "$after_digest"
 

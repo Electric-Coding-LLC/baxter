@@ -1,57 +1,59 @@
 package state
 
 import (
+	"latch/internal/testhome"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
 func TestAppDirUsesAppSupportOverride(t *testing.T) {
-	t.Setenv("BAXTER_APP_SUPPORT_DIR", "/tmp/baxter-app-dir")
-	t.Setenv("BAXTER_HOME_DIR", "/tmp/ignored-home")
+	t.Setenv("LATCH_APP_SUPPORT_DIR", "/tmp/latch-app-dir")
+	t.Setenv("LATCH_HOME_DIR", "/tmp/ignored-home")
 
 	got, err := AppDir()
 	if err != nil {
 		t.Fatalf("AppDir() error = %v", err)
 	}
 
-	if got != "/tmp/baxter-app-dir" {
-		t.Fatalf("AppDir() = %q, want %q", got, "/tmp/baxter-app-dir")
+	if got != "/tmp/latch-app-dir" {
+		t.Fatalf("AppDir() = %q, want %q", got, "/tmp/latch-app-dir")
 	}
 }
 
 func TestAppDirUsesHomeOverride(t *testing.T) {
-	t.Setenv("BAXTER_APP_SUPPORT_DIR", "")
-	t.Setenv("BAXTER_HOME_DIR", "/tmp/baxter-home")
+	t.Setenv("LATCH_APP_SUPPORT_DIR", "")
+	t.Setenv("LATCH_HOME_DIR", "/tmp/latch-home")
 
 	got, err := AppDir()
 	if err != nil {
 		t.Fatalf("AppDir() error = %v", err)
 	}
 
-	want := filepath.Join("/tmp/baxter-home", "Library", "Application Support", AppName)
+	want := filepath.Join("/tmp/latch-home", "Library", "Application Support", AppName)
 	if got != want {
 		t.Fatalf("AppDir() = %q, want %q", got, want)
 	}
 }
 
 func TestConfigPathUsesExplicitOverride(t *testing.T) {
-	t.Setenv("BAXTER_CONFIG_PATH", "/tmp/baxter-config.toml")
-	t.Setenv("BAXTER_APP_SUPPORT_DIR", "/tmp/ignored-app-dir")
+	t.Setenv("LATCH_CONFIG_PATH", "/tmp/latch-config.toml")
+	t.Setenv("LATCH_APP_SUPPORT_DIR", "/tmp/ignored-app-dir")
 
 	got, err := ConfigPath()
 	if err != nil {
 		t.Fatalf("ConfigPath() error = %v", err)
 	}
 
-	if got != "/tmp/baxter-config.toml" {
-		t.Fatalf("ConfigPath() = %q, want %q", got, "/tmp/baxter-config.toml")
+	if got != "/tmp/latch-config.toml" {
+		t.Fatalf("ConfigPath() = %q, want %q", got, "/tmp/latch-config.toml")
 	}
 }
 
 func TestAppDirRefusesNonTemporaryDefaultUnderTest(t *testing.T) {
-	t.Setenv("BAXTER_APP_SUPPORT_DIR", "")
-	t.Setenv("BAXTER_HOME_DIR", "")
+	t.Setenv("LATCH_APP_SUPPORT_DIR", "")
+	t.Setenv("LATCH_HOME_DIR", "")
 	t.Setenv("HOME", "/Users/someone")
 	t.Setenv("XDG_CONFIG_HOME", "/Users/someone/.config")
 
@@ -65,8 +67,8 @@ func TestAppDirRefusesNonTemporaryDefaultUnderTest(t *testing.T) {
 
 func TestAppDirAllowsTemporaryHomeUnderTest(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("BAXTER_APP_SUPPORT_DIR", "")
-	t.Setenv("BAXTER_HOME_DIR", "")
+	t.Setenv("LATCH_APP_SUPPORT_DIR", "")
+	t.Setenv("LATCH_HOME_DIR", "")
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", home)
 
@@ -77,4 +79,36 @@ func TestAppDirAllowsTemporaryHomeUnderTest(t *testing.T) {
 	if !strings.HasPrefix(got, home) {
 		t.Fatalf("AppDir() = %q, want it under %q", got, home)
 	}
+}
+
+func TestMain(m *testing.M) {
+	testhome.Main(m)
+}
+
+func TestUpgradeStateDirectory(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("BAXTER_HOME_DIR", home)
+	parent := filepath.Join(home, "Library", "Application Support")
+	current, legacy := filepath.Join(parent, "latch"), filepath.Join(parent, "baxter")
+	check := func(want string) {
+		t.Helper()
+		if got, err := AppDir(); err != nil || got != want {
+			t.Fatalf("AppDir() = %q, %v, want %q", got, err, want)
+		}
+	}
+	check(current)
+	if err := os.MkdirAll(legacy, 0700); err != nil {
+		t.Fatal(err)
+	}
+	check(legacy)
+	if err := os.Mkdir(current, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := AppDir(); err == nil {
+		t.Fatal("ambiguous state directories accepted")
+	}
+	t.Setenv("BAXTER_APP_SUPPORT_DIR", legacy)
+	check(legacy)
+	t.Setenv("LATCH_APP_SUPPORT_DIR", current)
+	check(current)
 }

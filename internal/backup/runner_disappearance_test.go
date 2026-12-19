@@ -11,9 +11,9 @@ import (
 	"sync"
 	"testing"
 
-	"baxter/internal/config"
-	"baxter/internal/crypto"
-	"baxter/internal/storage"
+	"latch/internal/config"
+	"latch/internal/crypto"
+	"latch/internal/storage"
 )
 
 func TestRunOmitsFilesDeletedAfterScan(t *testing.T) {

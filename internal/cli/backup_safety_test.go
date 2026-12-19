@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"baxter/internal/backup"
-	"baxter/internal/config"
-	"baxter/internal/recovery"
-	"baxter/internal/state"
-	"baxter/internal/storage"
+	"latch/internal/backup"
+	"latch/internal/config"
+	"latch/internal/recovery"
+	"latch/internal/state"
+	"latch/internal/storage"
 )
 
 func safetyFixture(t *testing.T) (*config.Config, storage.ObjectStore) {

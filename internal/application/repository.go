@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"baxter/internal/backup"
-	"baxter/internal/config"
-	"baxter/internal/crypto"
-	"baxter/internal/recovery"
-	"baxter/internal/storage"
+	"latch/internal/backup"
+	"latch/internal/config"
+	"latch/internal/crypto"
+	"latch/internal/recovery"
+	"latch/internal/storage"
 )
 
 // Application repositories never share keys or retention with file backups.

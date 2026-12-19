@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"baxter/internal/backup"
-	"baxter/internal/config"
-	"baxter/internal/crypto"
-	"baxter/internal/storage"
+	"latch/internal/backup"
+	"latch/internal/config"
+	"latch/internal/crypto"
+	"latch/internal/storage"
 )
 
 type restoreDrillFailure struct {
@@ -56,7 +56,7 @@ func runRestoreDrill(cfg *config.Config, opts restoreDrillOptions) error {
 		return err
 	}
 
-	tempDir, err := os.MkdirTemp("", "baxter-restore-drill-*")
+	tempDir, err := os.MkdirTemp("", "latch-restore-drill-*")
 	if err != nil {
 		return fmt.Errorf("create restore drill temp dir: %w", err)
 	}

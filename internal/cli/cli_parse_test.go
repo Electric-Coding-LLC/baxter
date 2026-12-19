@@ -3,7 +3,7 @@ package cli
 import (
 	"testing"
 
-	"baxter/internal/backup"
+	"latch/internal/backup"
 )
 
 func TestParseRestoreArgs(t *testing.T) {

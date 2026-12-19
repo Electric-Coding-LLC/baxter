@@ -1,6 +1,6 @@
 package cli
 
-const passphraseEnv = "BAXTER_PASSPHRASE"
+const passphraseEnv = "LATCH_PASSPHRASE"
 
 type restoreOptions struct {
 	DryRun     bool

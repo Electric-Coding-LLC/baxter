@@ -33,7 +33,7 @@ func (c *LocalClient) putObject(key string, data []byte, create bool) error {
 		return err
 	}
 	// Publish only complete files, particularly when replacing recovery.json.
-	file, err := os.CreateTemp(filepath.Dir(fullPath), ".baxter-*")
+	file, err := os.CreateTemp(filepath.Dir(fullPath), ".latch-*")
 	if err != nil {
 		return err
 	}

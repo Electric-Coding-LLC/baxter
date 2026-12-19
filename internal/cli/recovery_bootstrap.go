@@ -3,9 +3,9 @@ package cli
 import (
 	"fmt"
 
-	"baxter/internal/config"
-	"baxter/internal/recoverycache"
-	"baxter/internal/storage"
+	"latch/internal/config"
+	"latch/internal/recoverycache"
+	"latch/internal/storage"
 )
 
 type recoveryBootstrapResult struct {

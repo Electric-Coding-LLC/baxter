@@ -27,9 +27,23 @@ if [ "${#roots[@]}" -lt 1 ]; then
   exit 1
 fi
 
-HOME_DIR="${BAXTER_HOME_DIR:-${HOME:?HOME is required}}"
-APP_DIR="${BAXTER_APP_SUPPORT_DIR:-$HOME_DIR/Library/Application Support/baxter}"
-CONFIG_PATH="${BAXTER_CONFIG_PATH:-$APP_DIR/config.toml}"
+HOME_DIR="${LATCH_HOME_DIR:-${BAXTER_HOME_DIR:-${HOME:?HOME is required}}}"
+APP_DIR="${LATCH_APP_SUPPORT_DIR:-${BAXTER_APP_SUPPORT_DIR:-}}"
+if [[ -z "$APP_DIR" ]]; then
+  parent="$HOME_DIR/Library/Application Support"
+  if [[ "$(uname -s)" != Darwin && -z "${LATCH_HOME_DIR:-${BAXTER_HOME_DIR:-}}" ]]; then
+    parent="${XDG_CONFIG_HOME:-$HOME_DIR/.config}"
+  fi
+  APP_DIR="$parent/latch"
+  if [[ -e "$parent/baxter" || -L "$parent/baxter" ]]; then
+    if [[ -e "$APP_DIR" || -L "$APP_DIR" ]]; then
+      echo "Both state directories exist. Set LATCH_APP_SUPPORT_DIR." >&2
+      exit 1
+    fi
+    APP_DIR="$parent/baxter"
+  fi
+fi
+CONFIG_PATH="${LATCH_CONFIG_PATH:-${BAXTER_CONFIG_PATH:-$APP_DIR/config.toml}}"
 
 mkdir -p "$APP_DIR"
 
@@ -58,10 +72,10 @@ fi
   echo "endpoint = \"\""
   echo "region = \"\""
   echo "bucket = \"\""
-  echo "prefix = \"baxter/\""
+  echo "prefix = \"latch/\""
   echo
   echo "[encryption]"
-  echo "keychain_service = \"baxter\""
+  echo "keychain_service = \"latch\""
   echo "keychain_account = \"default\""
 } > "$CONFIG_PATH"
 

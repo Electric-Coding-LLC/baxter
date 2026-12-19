@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"baxter/internal/crypto"
-	"baxter/internal/storage"
+	"latch/internal/crypto"
+	"latch/internal/storage"
 )
 
 const (
