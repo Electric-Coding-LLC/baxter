@@ -1,8 +1,10 @@
-# Baxter CI Stability Plan
+# CI stability plan
+
+This historical document covers the retired macOS app. See the [release playbook](release-playbook.md) for current CLI checks.
 
 Last updated: March 28, 2026
 
-Purpose: make Baxter's required CI checks reliable enough for routine development, with failures that are fast to diagnose instead of intermittent mysteries.
+Purpose: make the required CI checks reliable enough for routine development, with failures that are fast to diagnose instead of intermittent mysteries.
 
 ## Target Outcome
 
@@ -86,7 +88,7 @@ Definition of done:
 
 Latest baseline evidence:
 
-- `Required Checks Stability` run on `main`: https://github.com/Electric-Coding-LLC/baxter/actions/runs/23103066741
+- `Required Checks Stability` run on `main`: https://github.com/Electric-Coding-LLC/latch/actions/runs/23103066741
 - Triggered March 15, 2026 04:09 UTC and completed March 15, 2026 04:12 UTC.
 - `go-test`: 10/10 success, 0 failures, 0 skips.
 - `macos-app-test`: 10/10 success, 0 failures, 0 skips.
@@ -99,7 +101,7 @@ Goal: remove the smallest set of causes that account for most rerun pain.
 Current chunk implemented locally:
 
 - Add a path-gated pre-merge packaged-app smoke job in `.github/workflows/ci.yml`.
-- The job packages `Baxter-darwin-arm64.zip`, launches the signed app, and verifies bundled-helper bootstrap through `/v1/status`.
+- The job packages the macOS arm64 ZIP archive, launches the signed app, and verifies bundled-helper bootstrap through `/v1/status`.
 - Initial PR evidence exposed a helper-install timing race on the self-hosted macOS runner; the smoke script now waits for installed helper copies to match the bundled binaries and records helper diagnostics on timeout.
 - Local verification passed; next evidence needed is a normal PR run on the macOS runner.
 
@@ -185,7 +187,7 @@ Secondary spot checks:
 ## Evidence To Keep
 
 - URL of the latest 10-attempt stability run
-  Current baseline: https://github.com/Electric-Coding-LLC/baxter/actions/runs/23103066741
+  Current baseline: https://github.com/Electric-Coding-LLC/latch/actions/runs/23103066741
 - summary of failures by bucket
   Current baseline: no failures observed across 20 total attempts
 - links to the latest representative passing PR runs

@@ -64,6 +64,12 @@ type VerifyConfig struct {
 
 // Keep implicit storage and credential names stable for existing TOML files.
 // New templates specify Latch names explicitly.
+const (
+	legacyS3Root          = "baxter"
+	legacyS3Prefix        = legacyS3Root + "/"
+	legacyKeychainService = "baxter"
+)
+
 func DefaultConfig() *Config {
 	return &Config{
 		BackupRoots:  []string{},
@@ -77,10 +83,10 @@ func DefaultConfig() *Config {
 			Endpoint: "",
 			Region:   "",
 			Bucket:   "",
-			Prefix:   "baxter/",
+			Prefix:   legacyS3Prefix,
 		},
 		Encryption: EncryptionConfig{
-			KeychainService: "baxter",
+			KeychainService: legacyKeychainService,
 			KeychainAccount: "default",
 		},
 		Retention: RetentionConfig{
@@ -155,10 +161,10 @@ func (c *Config) ApplyDefaults() {
 		c.WeeklyTime = "09:00"
 	}
 	if c.S3.Prefix == "" {
-		c.S3.Prefix = "baxter/"
+		c.S3.Prefix = legacyS3Prefix
 	}
 	if c.Encryption.KeychainService == "" {
-		c.Encryption.KeychainService = "baxter"
+		c.Encryption.KeychainService = legacyKeychainService
 	}
 	if c.Encryption.KeychainAccount == "" {
 		c.Encryption.KeychainAccount = "default"
@@ -240,7 +246,7 @@ func (c *Config) Validate() error {
 		if a.RemoteSnapshots < 0 || a.RemoteSnapshots == 1 {
 			return errors.New("remote_snapshots must be zero (disabled) or at least two")
 		}
-		if prefix := strings.Trim(c.S3.Prefix, "/"); c.S3.Bucket != "" && (prefix == "" || prefix == "baxter" || prefix == "latch") {
+		if prefix := strings.Trim(c.S3.Prefix, "/"); c.S3.Bucket != "" && (prefix == "" || prefix == legacyS3Root || prefix == "latch") {
 			return errors.New("use a dedicated s3.prefix for application recovery")
 		}
 	}

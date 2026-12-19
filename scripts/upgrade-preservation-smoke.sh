@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/upgrade-preservation-smoke.sh --before /path/to/baxter-before --after /path/to/latch-after
+Usage: ./scripts/upgrade-preservation-smoke.sh --before /path/to/previous-cli --after /path/to/latch
 
 Runs a local upgrade smoke check that verifies config/state files do not drift across a binary replacement.
 EOF
@@ -83,15 +83,7 @@ cat >"$config_path" <<EOF
 backup_roots = ["$backup_root"]
 schedule = "manual"
 
-[s3]
-endpoint = ""
-region = ""
-bucket = ""
-prefix = "baxter/"
-
-[encryption]
-keychain_service = "baxter"
-keychain_account = "default"
+# Rely on the original defaults for omitted storage and Keychain settings.
 EOF
 
 state_digest() {

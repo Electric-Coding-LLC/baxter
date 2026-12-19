@@ -78,7 +78,7 @@ func TestLoadAppliesDefaultsAndNormalizes(t *testing.T) {
 		"bucket = \"example-bucket\"",
 		"region = \"us-east-1\"",
 		"prefix = \"custom\"",
-		"aws_profile = \" baxter \"",
+		"aws_profile = \" test-profile \"",
 		"",
 		"[encryption]",
 		"keychain_service = \"\"",
@@ -105,8 +105,8 @@ func TestLoadAppliesDefaultsAndNormalizes(t *testing.T) {
 	if cfg.S3.Prefix != "custom/" {
 		t.Fatalf("expected normalized prefix: got %q want %q", cfg.S3.Prefix, "custom/")
 	}
-	if cfg.S3.AWSProfile != "baxter" {
-		t.Fatalf("expected normalized aws_profile: got %q want %q", cfg.S3.AWSProfile, "baxter")
+	if cfg.S3.AWSProfile != "test-profile" {
+		t.Fatalf("expected normalized aws_profile: got %q want %q", cfg.S3.AWSProfile, "test-profile")
 	}
 	if cfg.DailyTime != "07:30" {
 		t.Fatalf("expected normalized daily_time: got %q", cfg.DailyTime)
@@ -167,7 +167,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:   "sunday",
 				WeeklyTime:  "09:00",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -186,7 +186,7 @@ func TestValidate(t *testing.T) {
 				S3: S3Config{
 					Bucket: "my-bucket",
 					Region: "us-west-2",
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -237,7 +237,7 @@ func TestValidate(t *testing.T) {
 				WeeklyTime:  "09:00",
 				S3: S3Config{
 					Bucket: "my-bucket",
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -257,7 +257,7 @@ func TestValidate(t *testing.T) {
 				S3: S3Config{
 					Bucket: "bad/bucket",
 					Region: "us-east-1",
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -294,7 +294,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:   "sunday",
 				WeeklyTime:  "09:00",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "  ",
@@ -312,7 +312,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:   "sunday",
 				WeeklyTime:  "09:00",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -330,7 +330,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:   "sunday",
 				WeeklyTime:  "09:00",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -348,7 +348,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:   "sunday",
 				WeeklyTime:  "09:00",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -366,7 +366,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:   "sunday",
 				WeeklyTime:  "09:00",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -385,7 +385,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:    "sunday",
 				WeeklyTime:   "09:00",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -404,7 +404,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:    "sunday",
 				WeeklyTime:   "09:00",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -423,7 +423,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:    "sunday",
 				WeeklyTime:   "09:00",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -442,7 +442,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:    "sunday",
 				WeeklyTime:   "09:00",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -460,7 +460,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:   "",
 				WeeklyTime:  "09:00",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -478,7 +478,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:   "funday",
 				WeeklyTime:  "09:00",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -496,7 +496,7 @@ func TestValidate(t *testing.T) {
 				WeeklyDay:   "monday",
 				WeeklyTime:  "24:30",
 				S3: S3Config{
-					Prefix: "baxter/",
+					Prefix: "fixtures/",
 				},
 				Encryption: EncryptionConfig{
 					KeychainService: "svc",
@@ -547,7 +547,7 @@ func TestValidateVerifyConfig(t *testing.T) {
 		WeeklyDay:   "sunday",
 		WeeklyTime:  "09:00",
 		S3: S3Config{
-			Prefix: "baxter/",
+			Prefix: "fixtures/",
 		},
 		Encryption: EncryptionConfig{
 			KeychainService: "svc",
