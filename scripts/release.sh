@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Build a local package from a clean, committed revision. Never push or install.
+# Build a local package from a clean, committed revision. Only --tag updates the remote.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version="${1:-}"
-if [[ $# != 1 || ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
-  echo 'Usage: ./scripts/release.sh vX.Y.Z[-rcN]' >&2
+tag=false
+if [[ $# == 2 && "$2" == --tag && "$version" != *-rc* ]]; then tag=true; fi
+if [[ ( $# != 1 && "$tag" != true ) || ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
+  echo 'Usage: ./scripts/release.sh vX.Y.Z-rcN | vX.Y.Z [--tag]' >&2
   exit 2
 fi
 
@@ -14,17 +16,35 @@ if [[ -e "$dest" || -L "$dest" ]]; then
   echo "Refusing to replace $dest" >&2
   exit 1
 fi
-revision="$(git rev-parse HEAD)"
+head="$(git rev-parse HEAD)"
+revision="$head"
 check_source() {
   local status
   status="$(git status --porcelain)"
-  if [[ -n "$status" || "$(git rev-parse HEAD)" != "$revision" ]]; then
+  if [[ -n "$status" || "$(git rev-parse HEAD)" != "$head" ]]; then
     echo 'The checkout must stay clean and on the same revision throughout the build.' >&2
     exit 1
   fi
 }
 check_source
-./scripts/check.sh
+if $tag; then
+  # Build the public commit even when this Mac has local-only delivery notes.
+  [[ "$(uname -s)" == Darwin ]] || { echo 'Tag releases from macOS.' >&2; exit 1; }
+  git fetch --no-tags origin refs/heads/main
+  revision="$(git rev-parse FETCH_HEAD)"
+  if ! git diff --quiet "$revision" "$head" -- . ':(exclude)AGENTS.md'; then
+    echo 'Release sources must match origin/main.' >&2
+    exit 1
+  fi
+  existing="$(git ls-remote origin "refs/tags/$version")"
+  if [[ -n "$existing" ]]; then
+    echo "Tag $version already exists." >&2
+    exit 1
+  fi
+  ./scripts/check.sh --base "$revision^"
+else
+  ./scripts/check.sh
+fi
 check_source
 
 if ! command -v go >/dev/null; then
@@ -53,3 +73,15 @@ git archive "$revision" | tar -xf - -C "$stage/source"
 check_source
 mv "$stage/package" "$dest"
 echo "Built $dest from $revision"
+
+if $tag; then
+  remote="$(git ls-remote --exit-code origin refs/heads/main)"
+  if [[ "${remote%%[[:space:]]*}" != "$revision" ]]; then
+    echo 'Remote main changed during the build. Package retained, no tag pushed.' >&2
+    exit 1
+  fi
+  git push --no-follow-tags origin "$revision:refs/tags/$version"
+  remote="$(git ls-remote --exit-code origin "refs/tags/$version")"
+  [[ "${remote%%[[:space:]]*}" == "$revision" ]] || { echo 'Tag verification failed.' >&2; exit 1; }
+  echo "Verified $version on origin at $revision"
+fi

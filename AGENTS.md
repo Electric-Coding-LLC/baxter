@@ -24,7 +24,7 @@ Never use live workspaces, accounts, secrets or real backups in tests. Review fa
 
 ## Key Scripts
 
-- `scripts/release.sh <version>` — build multi-platform release artifacts to `dist/`
+- `scripts/release.sh <version>` — check and package locally in `dist/`. Use `--tag` only for a requested stable release. See [the release playbook](docs/release-playbook.md).
 - `scripts/install-launchd.sh` / `scripts/uninstall-launchd.sh` — manage launchd agent
 - `scripts/smoke-launchd.sh` — isolated one-shot job test
 - `scripts/upgrade-preservation-smoke.sh` — before/after upgrade validation

@@ -15,7 +15,7 @@
 
 ## Local checks
 
-Run `./scripts/check.sh` in the delivery checkout on macOS before pushing. Include the checked revision and result in the pull request. Rerun after changes. Pull requests and pushes to main do not start GitHub Actions.
+Run `./scripts/check.sh` in the delivery checkout on macOS before pushing. Include the checked revision and result in the pull request. Rerun after changes. Checks and [releases](docs/release-playbook.md) run locally. Pushing a tag does not start a build.
 
 Use a logged-in macOS session, Git, Xcode Command Line Tools and the Go version in `go.mod`. The script finds Go on PATH or in `~/.local/share/latch/go/bin`. Go downloads dependencies and the pinned vulnerability scanner, which reads the public Go vulnerability database.
 
